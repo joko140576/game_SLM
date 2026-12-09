@@ -1,10 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="id"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>SSI ke Galeri ATM</title>
 <meta name="claude:search" content="Game mobil mainan satu layar. Pemain mengisi nama, lalu mengemudikan mobil bertuliskan SSI di jalan vertikal menuju Galeri ATM sambil menghindari kerucut, kardus, lubang, dan mobil lain. Tampilan mainan berwarna dengan skor, nyawa, dan kontrol keyboard atau sentuh. Mirip game car dodge atau endless runner.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
-/* Layout: satu layar. HUD di atas, kanvas jalan potret di tengah, layar menu/jeda/hasil menutupi seluruh area. Gaya stiker mainan: garis tebal biru tua, bayangan keras. */
 :root{
   --ink:#10244d; --paper:#f3f6ff; --orange:#ff5a36; --sun:#ffc933; --sky:#1f6bff; --mint:#2fd1a0;
   --muted:#3d507c; --bg:#12305e;
@@ -30,8 +28,6 @@ button{font-family:inherit}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app{position:relative;width:min(100%,480px);height:100%;margin-inline:auto;display:flex;flex-direction:column;gap:10px}
-
-/* HUD */
 .hud{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;padding:8px 12px 10px;background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
 .who{display:flex;align-items:center;gap:8px;min-width:0}
 .avatar{flex:none;width:28px;height:28px;border-radius:50%;background:var(--orange);border:2.5px solid var(--ink);display:grid;place-items:center;font:800 14px/1 var(--font-display);color:var(--ink)}
@@ -48,8 +44,6 @@ button{font-family:inherit}
 .trip-car{position:absolute;top:50%;left:0;width:22px;height:14px;transform:translate(-50%,-50%);background:var(--orange);border:2.5px solid var(--ink);border-radius:5px}
 .trip-pill{background:var(--sky);color:#fff;font:800 11px/1 var(--font-display);padding:4px 7px;border-radius:7px;border:2px solid var(--ink)}
 .trip-left{font:800 12px var(--font-body);white-space:nowrap;font-variant-numeric:tabular-nums}
-
-/* Kanvas */
 .view{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center}
 .cab{position:relative;box-sizing:content-box;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 6px 0 var(--ink);background:#52c47d;width:300px;height:540px;touch-action:none}
 .cab canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -68,8 +62,6 @@ button{font-family:inherit}
 .hint{margin:0;text-align:center;font:700 12px var(--font-body);color:#cfe0ff}
 .hint-touch{display:none}
 @media (pointer:coarse){.pad{display:flex}.hint{display:none}.hint-touch{display:inline}.hint-key{display:none}}
-
-/* Layar menu, jeda, hasil */
 .screen{position:absolute;inset:0;z-index:5;display:flex;overflow:auto;padding:12px;background:rgba(10,26,64,.62);border-radius:20px;animation:fade .25s}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .panel{width:min(100%,380px);margin:auto;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:18px 18px 20px;display:flex;flex-direction:column;gap:14px}
@@ -152,7 +144,7 @@ h2{font-size:clamp(26px,7vw,32px)}
           <path d="M16 6H48Q58 6 58 20V92Q58 106 48 106H16Q6 106 6 92V20Q6 6 16 6Z" fill="#ff5a36" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
           <path d="M14 33H50L46 50H18Z" fill="#bfe3ff" stroke="#10244d" stroke-width="3" stroke-linejoin="round"/>
           <rect x="14" y="52" width="36" height="24" rx="7" fill="#fff" stroke="#10244d" stroke-width="3"/>
-          <text x="32" y="69" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="16" fill="#10244d">SSI</text>
+          <text x="32" y="69" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="19" fill="#10244d">SSI</text>
           <rect x="16" y="80" width="32" height="12" rx="4" fill="#bfe3ff" stroke="#10244d" stroke-width="3"/>
           <circle cx="15" cy="13" r="4" fill="#ffc933" stroke="#10244d" stroke-width="2"/><circle cx="49" cy="13" r="4" fill="#ffc933" stroke="#10244d" stroke-width="2"/>
         </svg>
@@ -202,11 +194,11 @@ h2{font-size:clamp(26px,7vw,32px)}
 'use strict';
 const $ = id => document.getElementById(id);
 const W = 400, H = 720;
-const ROAD_L = 50, ROAD_R = 350, LANE_W = 60;
+const ROAD_L = 20, ROAD_R = 380, LANE_W = 72;
 const laneX = i => ROAD_L + LANE_W * i + LANE_W / 2;
 const TOTAL_M = 1000, PX_PER_M = 20, TOTAL = TOTAL_M * PX_PER_M;
-const CAR_Y0 = 570, PARK_Y = 330, GALLERY_BASE = 250, CAR_S = 0.72;
-const CAR_HW = 15, CAR_HH = 29;
+const CAR_Y0 = 560, PARK_Y = 330, GALLERY_BASE = 250, CAR_S = 0.95;
+const CAR_HW = 18, CAR_HH = 34;
 const INK = '#10244d', SUN = '#ffc933', ORANGE = '#ff5a36', SKY = '#1f6bff';
 const FONT = '"Baloo 2","Trebuchet MS",sans-serif';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -218,13 +210,11 @@ const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ---------- Penyimpanan (aman jika diblokir) ---------- */
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 
-/* ---------- Suara ---------- */
 let actx = null, muted = store.get('ssi-atm-muted', '0') === '1';
 function initAudio() {
   try {
@@ -256,7 +246,6 @@ const sfx = {
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, .3, {delay: i * .2, type: 'sawtooth', vol: .07}))
 };
 
-/* ---------- Helper gambar ---------- */
 function rr(x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -282,11 +271,10 @@ function drawCar(x, y, s, rot, o) {
   fillStroke('#bfe3ff', 3);
   rr(14, 52, 36, 24, 7); fillStroke(o.label ? '#fff' : o.roof, 3);
   if (o.label) {
-    ctx.fillStyle = INK; ctx.font = '800 17px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = INK; ctx.font = '800 21px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(o.label, 32, 65.5);
   }
   rr(16, 80, 32, 12, 4); fillStroke('#bfe3ff', 3);
-  ctx.fillStyle = SUN;
   [15, 49].forEach(cx => { ctx.beginPath(); ctx.arc(cx, 13, 4, 0, 7); fillStroke(SUN, 2); });
   [15, 49].forEach(cx => { ctx.beginPath(); ctx.arc(cx, 100, 3.5, 0, 7); fillStroke('#e11d48', 2); });
   ctx.restore();
@@ -302,7 +290,7 @@ function drawTree(x, y, r, i) {
     ctx.beginPath(); ctx.ellipse(x, y, r * .8, r * .6, 0, 0, 7); fillStroke('#3cae68', 2.5);
   } else {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rnd(i, 4) * 3);
-    rr(-8, -8, 16, 16, 3); fillStroke(['#ff5a36', '#1f6bff', '#ffc933'][Math.floor(rnd(i, 6) * 3)], 2.5);
+    rr(-6, -6, 12, 12, 3); fillStroke(['#ff5a36', '#1f6bff', '#ffc933'][Math.floor(rnd(i, 6) * 3)], 2.5);
     ctx.restore();
   }
 }
@@ -322,27 +310,22 @@ function atm(cx, cy, t) {
 function drawGallery(gy, t) {
   if (gy + 250 < 0) return;
   const bx = 22, bw = 356, bh = 170, top = gy - bh;
-  // lantai depan
   ctx.fillStyle = '#d9e2f3'; ctx.fillRect(0, gy, W, 210);
   ctx.strokeStyle = 'rgba(16,36,77,.09)'; ctx.lineWidth = 1.5;
   for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy + 210); ctx.stroke(); }
   for (let y = 0; y <= 210; y += 40) { ctx.beginPath(); ctx.moveTo(0, gy + y); ctx.lineTo(W, gy + y); ctx.stroke(); }
   ctx.fillStyle = INK; ctx.fillRect(0, gy + 207, W, 4);
-  // zebra cross
   ctx.fillStyle = '#fff';
   for (let x = ROAD_L + 8; x < ROAD_R - 20; x += 40) ctx.fillRect(x, gy + 218, 22, 30);
-  // cahaya hangat dan area parkir
   const g = ctx.createRadialGradient(200, gy + 30, 5, 200, gy + 30, 110);
   g.addColorStop(0, 'rgba(255,201,51,.4)'); g.addColorStop(1, 'rgba(255,201,51,0)');
   ctx.fillStyle = g; ctx.fillRect(60, gy - 20, 280, 200);
   ctx.save(); ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#e6a800';
-  rr(160, gy + 24, 80, 114, 6); ctx.stroke(); ctx.restore();
+  rr(150, gy + 20, 100, 124, 6); ctx.stroke(); ctx.restore();
   ctx.fillStyle = 'rgba(16,36,77,.55)'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('PARKIR SSI', 200, gy + 33);
-  // bangunan
+  ctx.fillText('PARKIR SSI', 200, gy + 31);
   ctx.fillStyle = 'rgba(16,36,77,.22)'; ctx.fillRect(bx + 6, top + 8, bw, bh);
   ctx.beginPath(); ctx.rect(bx, top, bw, bh); fillStroke('#eaf1ff', 4);
-  // papan nama
   rr(bx - 6, top - 54, bw + 12, 58, 10); fillStroke(SKY, 4);
   for (let x = bx + 10; x < bx + bw; x += 22) {
     ctx.fillStyle = (Math.floor(t * 2) + Math.round(x / 22)) % 2 ? SUN : '#fff';
@@ -350,14 +333,12 @@ function drawGallery(gy, t) {
   }
   ctx.font = '800 37px ' + FONT; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
   ctx.strokeText('GALERI ATM', 200, top - 20); ctx.fillStyle = '#fff'; ctx.fillText('GALERI ATM', 200, top - 20);
-  // dua kaca berisi mesin ATM
   [[bx + 16, bx + 64], [bx + bw - 112, bx + bw - 64]].forEach(p => {
     rr(p[0], top + 22, 96, 122, 8); fillStroke('#14306b', 3);
     ctx.fillStyle = 'rgba(255,255,255,.1)';
     ctx.beginPath(); ctx.moveTo(p[0] + 60, top + 24); ctx.lineTo(p[0] + 82, top + 24); ctx.lineTo(p[0] + 40, top + 142); ctx.lineTo(p[0] + 18, top + 142); ctx.fill();
     atm(p[1], top + 83, t);
   });
-  // pintu
   rr(168, top + 38, 64, bh - 38, 4); fillStroke('#9fd7ff', 3);
   ctx.beginPath(); ctx.moveTo(200, top + 38); ctx.lineTo(200, gy); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   for (let x = 156, k = 0; x < 244; x += 11, k++) { ctx.fillStyle = k % 2 ? '#fff' : SKY; ctx.fillRect(x, top + 30, 11, 18); }
@@ -384,11 +365,11 @@ function drawObstacle(o, y, t) {
       ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(14, 14); ctx.moveTo(14, -14); ctx.lineTo(-14, 14); ctx.stroke();
       break;
     case 'barrier':
-      ctx.fillStyle = INK; ctx.fillRect(-50, -12, 8, 24); ctx.fillRect(42, -12, 8, 24);
-      rr(-54, -9, 108, 18, 5); fillStroke('#fff', 3);
-      ctx.save(); rr(-54, -9, 108, 18, 5); ctx.clip(); ctx.fillStyle = '#e11d48';
-      for (let x = -60; x < 54; x += 24) { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x + 12, -9); ctx.lineTo(x + 4, 9); ctx.lineTo(x - 8, 9); ctx.fill(); }
-      ctx.restore(); rr(-54, -9, 108, 18, 5); fillStroke(null, 3);
+      ctx.fillStyle = INK; ctx.fillRect(-64, -12, 8, 24); ctx.fillRect(56, -12, 8, 24);
+      rr(-68, -9, 136, 18, 5); fillStroke('#fff', 3);
+      ctx.save(); rr(-68, -9, 136, 18, 5); ctx.clip(); ctx.fillStyle = '#e11d48';
+      for (let x = -74; x < 68; x += 24) { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x + 12, -9); ctx.lineTo(x + 4, 9); ctx.lineTo(x - 8, 9); ctx.fill(); }
+      ctx.restore(); rr(-68, -9, 136, 18, 5); fillStroke(null, 3);
       break;
     case 'hole':
       ctx.beginPath(); ctx.ellipse(0, 0, 23, 19, 0, 0, 7); fillStroke('#7a859e', 3);
@@ -402,7 +383,7 @@ function drawObstacle(o, y, t) {
       ctx.ellipse(8, 3, 6 + (t * 6 % 6), 3 + (t * 3 % 3), 0, 0, 7); ctx.stroke();
       break;
     case 'car':
-      drawCar(0, 0, .66, 0, {body: o.color, roof: 'rgba(255,255,255,.55)'});
+      drawCar(0, 0, .8, 0, {body: o.color, roof: 'rgba(255,255,255,.55)'});
       break;
     case 'coin': {
       const sx = Math.max(.25, Math.abs(Math.cos(t * 4 + o.wd * .01)));
@@ -414,8 +395,7 @@ function drawObstacle(o, y, t) {
   ctx.restore();
 }
 
-/* ---------- Status permainan ---------- */
-const SPEC = {cone:[12,12], crate:[18,18], barrier:[52,8], hole:[14,12], car:[14,28], puddle:[26,15], coin:[13,13]};
+const SPEC = {cone:[12,12], crate:[18,18], barrier:[66,8], hole:[14,12], car:[17,33], puddle:[26,15], coin:[13,13]};
 const CAR_COLORS = ['#2f8bff', '#2fd1a0', '#a259ff', '#ffb020'];
 let state = 'menu', prevState = 'menu', tNow = 0;
 let distPx = 0, carX = 200, carY = CAR_Y0, vx = 0, carRot = 0;
@@ -424,7 +404,7 @@ let obstacles = [], particles = [], floats = [];
 let nextWd = 650, prevFree = [0, 1, 2, 3, 4];
 let slowMul = 1, slowT = 0, invul = 0, shake = 0, flash = 0;
 let countT = 3, lastCount = 0, goT = 0, endT = 0, parkT = 0, seenGallery = false, smokeT = 0;
-let playerName = '', lastScoreId = 0;
+let playerName = '';
 const keys = {left: false, right: false};
 let padL = false, padR = false, dragging = false, dragX = 200;
 
@@ -438,8 +418,7 @@ function resetGame() {
 }
 
 function makeObs(type, x, wd) {
-  const o = {type, x, wd, rot: (Math.random() - .5) * .5, color: CAR_COLORS[rint(0, 3)], dead: false, touched: false};
-  return o;
+  return {type, x, wd, rot: (Math.random() - .5) * .5, color: CAR_COLORS[rint(0, 3)], dead: false, touched: false};
 }
 
 function spawnRow(wd) {
@@ -486,7 +465,6 @@ function burst(x, y, colors, n, sp, g) {
 }
 function floatText(x, y, text) { floats.push({x, y, text, life: .9}); }
 
-/* ---------- Tabrakan ---------- */
 function onCrash(o, oy) {
   if (invul > 0) return;
   o.dead = true; lives--; invul = 1.8; flash = .45; slowMul = .45;
@@ -501,16 +479,14 @@ function playUpdate(dt) {
   const p = distPx / TOTAL;
   elapsed += dt;
   if (goT > 0) { goT -= dt; if (goT <= 0) $('count').hidden = true; }
-  // kemudi
   const axis = (keys.right || padR ? 1 : 0) - (keys.left || padL ? 1 : 0);
-  let tv = axis * 310;
-  if (dragging) { const d = dragX - carX; tv = Math.abs(d) < 2 ? 0 : clamp(d * 9, -370, 370); }
+  let tv = axis * 330;
+  if (dragging) { const d = dragX - carX; tv = Math.abs(d) < 2 ? 0 : clamp(d * 9, -390, 390); }
   vx += (tv - vx) * Math.min(1, dt * 14);
   carX += vx * dt;
-  const lo = ROAD_L + 24, hi = ROAD_R - 24;
+  const lo = ROAD_L + 28, hi = ROAD_R - 28;
   if (carX < lo) { carX = lo; vx = 0; } else if (carX > hi) { carX = hi; vx = 0; }
   carRot = clamp(vx / 310, -1, 1) * .14;
-  // kecepatan
   const target = slowT > 0 ? .62 : 1;
   slowMul += (target - slowMul) * Math.min(1, dt * (target < slowMul ? 8 : 1.8));
   slowT -= dt; invul -= dt; shake -= dt; flash -= dt;
@@ -519,12 +495,10 @@ function playUpdate(dt) {
   if (remaining < 500) speed = Math.max(115, speed * remaining / 500);
   distPx += speed * dt;
   if (!seenGallery && remaining < 600) { seenGallery = true; banner('Galeri ATM di depan!'); }
-  // munculkan rintangan
   while (nextWd <= TOTAL - 900 && nextWd - distPx <= CAR_Y0 + 160) {
     spawnRow(nextWd);
     nextWd += 300 - 65 * p + Math.random() * 60;
   }
-  // gerak dan tabrakan
   for (const o of obstacles) {
     if (o.type === 'car') o.wd += 45 * dt;
     const oy = CAR_Y0 - (o.wd - distPx);
@@ -533,7 +507,7 @@ function playUpdate(dt) {
     const s = SPEC[o.type];
     if (Math.abs(o.x - carX) < s[0] + CAR_HW && Math.abs(oy - carY) < s[1] + CAR_HH) {
       if (o.type === 'coin') { o.dead = true; coins++; sfx.coin(); floatText(o.x, oy, '+50'); burst(o.x, oy, [SUN, '#fff'], 8, 120, 0); }
-      else if (o.type === 'puddle') { slowT = .5; if (!o.touched) { o.touched = true; sfx.splash(); floatText(carX, carY - 40, 'Licin!'); burst(o.x, oy, ['#7fd0ff', '#fff'], 10, 150, 200); } }
+      else if (o.type === 'puddle') { slowT = .5; if (!o.touched) { o.touched = true; sfx.splash(); floatText(carX, carY - 50, 'Licin!'); burst(o.x, oy, ['#7fd0ff', '#fff'], 10, 150, 200); } }
       else onCrash(o, oy);
     }
   }
@@ -580,62 +554,54 @@ function updateParticles(dt) {
   floats = floats.filter(f => f.life > 0);
 }
 
-/* ---------- Gambar dunia ---------- */
 function drawWorld() {
   const sc = distPx, gy = GALLERY_BASE - (TOTAL - sc);
-  // rumput bergaris
   for (let k = -1; k <= Math.ceil(H / 90) + 1; k++) {
     const wi = k - Math.floor(sc / 90);
     ctx.fillStyle = (((wi % 2) + 2) % 2) ? '#5fd18a' : '#52c47d';
     ctx.fillRect(0, k * 90 + (sc % 90), W, 90);
   }
-  // pohon dan hiasan
   const i0 = Math.floor((sc - (H - CAR_Y0) - 60) / 70), i1 = Math.floor((sc + CAR_Y0 + 60) / 70);
   for (let i = i0; i <= i1; i++) {
     if (i < 0) continue;
     const wd = i * 70 + rnd(i, 5) * 40;
     if (wd > TOTAL + 250) continue;
     const y = CAR_Y0 - (wd - sc);
-    if (rnd(i, 1) > .25) drawTree(8 + rnd(i, 2) * 22, y, 12 + rnd(i, 3) * 8, i);
-    if (rnd(i, 11) > .3) drawTree(392 - rnd(i, 12) * 22, y + 30, 12 + rnd(i, 13) * 8, i + 500);
+
   }
-  // jalan
   ctx.save();
   ctx.beginPath(); ctx.rect(0, Math.max(0, gy), W, H); ctx.clip();
   for (let k = -1; k <= Math.ceil(H / 24) + 1; k++) {
     const wi = k - Math.floor(sc / 24), y = k * 24 + (sc % 24);
     ctx.fillStyle = (((wi % 2) + 2) % 2) ? '#fff' : ORANGE;
-    ctx.fillRect(38, y, 12, 24); ctx.fillRect(350, y, 12, 24);
+    ctx.fillRect(ROAD_L - 12, y, 12, 24); ctx.fillRect(ROAD_R, y, 12, 24);
   }
   ctx.fillStyle = '#3b4458'; ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, H);
   ctx.fillStyle = 'rgba(255,255,255,.07)';
   const s0 = Math.floor((sc - (H - CAR_Y0) - 40) / 36), s1 = Math.floor((sc + CAR_Y0 + 40) / 36);
   for (let i = s0; i <= s1; i++) for (let j = 0; j < 3; j++) {
-    ctx.beginPath(); ctx.arc(ROAD_L + 8 + rnd(i, j + 20) * 284, CAR_Y0 - (i * 36 + rnd(i, j + 30) * 36 - sc), 1.6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(ROAD_L + 8 + rnd(i, j + 20) * (ROAD_R - ROAD_L - 16), CAR_Y0 - (i * 36 + rnd(i, j + 30) * 36 - sc), 1.6, 0, 7); ctx.fill();
   }
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   for (let k = -1; k <= Math.ceil(H / 56) + 1; k++) for (let l = 1; l < 5; l++) ctx.fillRect(ROAD_L + LANE_W * l - 2, k * 56 + (sc % 56), 4, 28);
   ctx.fillStyle = '#fff'; ctx.fillRect(ROAD_L + 4, 0, 3, H); ctx.fillRect(ROAD_R - 7, 0, 3, H);
-  // garis start
   const sy = CAR_Y0 - (140 - sc);
-  if (sy > -30 && sy < H + 30) for (let r = 0; r < 2; r++) for (let c = 0; c < 30; c++) {
+  if (sy > -30 && sy < H + 30) for (let r = 0; r < 2; r++) for (let c = 0; c < 36; c++) {
     ctx.fillStyle = (r + c) % 2 ? '#fff' : INK; ctx.fillRect(ROAD_L + c * 10, sy + r * 10, 10, 10);
   }
   ctx.restore();
-  // papan jarak
-  [800, 600, 400, 200, 100].forEach(m => {
+  [].forEach(m => {
     const y = CAR_Y0 - ((TOTAL - m * PX_PER_M) - sc);
     if (y < -30 || y > H + 30) return;
-    rr(364, y - 19, 32, 38, 6); fillStroke(SKY, 2.5);
-    ctx.fillStyle = '#fff'; ctx.font = '800 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('ATM', 380, y - 7); ctx.fillText(m + ' m', 380, y + 7);
+    rr(374, y - 16, 24, 32, 5); fillStroke(SKY, 2);
+    ctx.fillStyle = '#fff'; ctx.font = '800 8px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ATM', 386, y - 6); ctx.fillText(m + 'm', 386, y + 6);
   });
   drawGallery(gy, tNow);
   for (const o of obstacles) {
     const y = CAR_Y0 - (o.wd - sc);
     if (y > -80 && y < H + 80) drawObstacle(o, y, tNow);
   }
-  // mobil SSI
   const bob = state === 'menu' || state === 'countdown' ? Math.sin(tNow * 6) * 1.2 : 0;
   ctx.save();
   if (invul > 0 && state === 'play' && Math.floor(tNow * 14) % 2) ctx.globalAlpha = .35;
@@ -664,15 +630,14 @@ function draw() {
   if (flash > 0) { ctx.fillStyle = 'rgba(255,60,40,' + flash * .5 + ')'; ctx.fillRect(0, 0, W, H); }
 }
 
-/* ---------- UI ---------- */
 const menuScreen = $('menuScreen'), pauseScreen = $('pauseScreen'), endScreen = $('endScreen'), endPanel = $('endPanel');
 const nameInput = $('playerName'), nameErr = $('nameErr'), countEl = $('count'), bannerEl = $('banner');
 const HEART = '<svg class="heart %c" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2 0 3.6 1 5.4 3 1.8-2 3.4-3 5.4-3 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z" fill="#ff3b5c" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15,9 22,9.5 16.5,14.5 18,22 12,18 6,22 7.5,14.5 2,9.5 9,9" fill="%c" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg>';
 const ICON = {
   pause: '<svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#10244d"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#10244d"/></svg>',
-  on: '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#10244d"/><path d="M16 9c1.5 1.5 1.5 4.500 0 6M18.500 6.500c3 3 3 8 0 11" fill="none" stroke="#10244d" stroke-width="2" stroke-linecap="round"/></svg>',
-  off: '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#10244d"/><path d="m16 9 6 6m0-6-6 6" stroke="#10244d" stroke-width="2.200" stroke-linecap="round"/></svg>'
+  on: '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#10244d"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11" fill="none" stroke="#10244d" stroke-width="2" stroke-linecap="round"/></svg>',
+  off: '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#10244d"/><path d="m16 9 6 6m0-6-6 6" stroke="#10244d" stroke-width="2.2" stroke-linecap="round"/></svg>'
 };
 $('pauseBtn').innerHTML = ICON.pause;
 function renderSound() { $('soundBtn').innerHTML = muted ? ICON.off : ICON.on; $('soundBtn').setAttribute('aria-pressed', String(muted)); $('soundBtn').setAttribute('aria-label', muted ? 'Nyalakan suara' : 'Matikan suara'); }
@@ -706,7 +671,6 @@ function updateHud() {
   }
 }
 
-/* ---------- Papan skor ---------- */
 let board = [];
 try { board = JSON.parse(store.get('ssi-atm-scores', '[]')); if (!Array.isArray(board)) board = []; } catch (e) { board = []; }
 function boardHtml(n, me) {
@@ -719,7 +683,6 @@ function renderMenuBoard() {
   $('menuBoard').innerHTML = boardHtml(3, 0);
 }
 
-/* ---------- Alur layar ---------- */
 function showMenu() {
   state = 'menu'; distPx = 0; carX = 200; carY = CAR_Y0; carRot = 0; obstacles = []; particles = []; floats = [];
   endScreen.hidden = true; pauseScreen.hidden = true; countEl.hidden = true; menuScreen.hidden = false;
@@ -744,7 +707,7 @@ function showEnd(win) {
   store.set('ssi-atm-scores', JSON.stringify(board));
   const stars = win ? '<div class="stars" aria-label="' + lives + ' dari 3 bintang">' + [0, 1, 2].map(i => STAR.replace('%c', i < lives ? SUN : '#cfd6ea')).join('') + '</div>' : '';
   const seal = win
-    ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7" fill="none" stroke="#10244d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="#10244d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     : '<svg width="28" height="28" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="#10244d" stroke-width="4" stroke-linecap="round"/></svg>';
   endPanel.className = 'panel ' + (win ? 'win' : 'lose');
   endPanel.innerHTML =
@@ -788,9 +751,9 @@ $('restartBtn').addEventListener('click', startGame);
 $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('ssi-atm-muted', muted ? '1' : '0'); renderSound(); initAudio(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
-/* ---------- Kontrol ---------- */
 addEventListener('keydown', e => {
   const k = e.key;
+  if (document.activeElement === nameInput) return;
   if (k === 'Escape' || ((k === 'p' || k === 'P') && state !== 'menu')) { state === 'pause' ? resumeGame() : pauseGame(); return; }
   if (state === 'play' || state === 'countdown' || state === 'park') {
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { keys.left = true; e.preventDefault(); }
@@ -820,7 +783,6 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => { if (dragging) dragX = pointerX(e); });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { dragging = false; }));
 
-/* ---------- Ukuran kanvas ---------- */
 function fit() {
   const vw = view.clientWidth, vh = view.clientHeight;
   const s = Math.max(.2, Math.min((vw - 6) / W, (vh - 12) / H));
@@ -831,7 +793,6 @@ function fit() {
 if (window.ResizeObserver) new ResizeObserver(fit).observe(view);
 addEventListener('resize', fit);
 
-/* ---------- Loop utama ---------- */
 let last = performance.now();
 function update(dt) {
   switch (state) {
@@ -862,5 +823,4 @@ if (document.fonts && document.fonts.load) document.fonts.load('800 17px "Baloo 
 requestAnimationFrame(frame);
 })();
 </script>
-
 </body></html>
