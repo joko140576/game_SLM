@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>SSI ke Galeri ATM</title>
 <meta name="claude:search" content="Game mobil mainan satu layar. Pemain mengisi nama, lalu mengemudikan mobil bertuliskan SSI di jalan vertikal menuju Galeri ATM sambil menghindari kerucut, kardus, lubang, dan mobil lain. Tampilan mainan berwarna dengan skor, nyawa, dan kontrol keyboard atau sentuh. Mirip game car dodge atau endless runner.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -26,6 +27,7 @@ body{
   -webkit-tap-highlight-color:transparent;
 }
 button{font-family:inherit}
+[hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app{position:relative;width:min(100%,480px);height:100%;margin-inline:auto;display:flex;flex-direction:column;gap:10px}
 
@@ -110,7 +112,7 @@ h2{font-size:clamp(26px,7vw,32px)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:0}
 .stats div{background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:8px 6px;text-align:center}
 .stats dt{font:800 10px var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.stats dd{margin:2px 0 0;font:800 18px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.stats dd{margin:2px 0 0;font:800 17px/1.1 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <main class="app" id="app">
@@ -336,7 +338,7 @@ function drawGallery(gy, t) {
   ctx.save(); ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#e6a800';
   rr(160, gy + 24, 80, 114, 6); ctx.stroke(); ctx.restore();
   ctx.fillStyle = 'rgba(16,36,77,.55)'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('PARKIR SSI', 200, gy + 14);
+  ctx.fillText('PARKIR SSI', 200, gy + 33);
   // bangunan
   ctx.fillStyle = 'rgba(16,36,77,.22)'; ctx.fillRect(bx + 6, top + 8, bw, bh);
   ctx.beginPath(); ctx.rect(bx, top, bw, bh); fillStroke('#eaf1ff', 4);
@@ -860,3 +862,5 @@ if (document.fonts && document.fonts.load) document.fonts.load('800 17px "Baloo 
 requestAnimationFrame(frame);
 })();
 </script>
+
+</body></html>
