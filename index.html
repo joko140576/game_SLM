@@ -7,7 +7,7 @@
 <meta name="description" content="Arena game SSI: lawan monster fraud atau antar mobil pengisian sampai ke mesin ATM.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
-/* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu dua kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
+/* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
 :root{
   --ink:#10244d; --paper:#f3f6ff; --orange:#ff5a36; --sun:#ffc933; --sky:#1f6bff; --mint:#2fd1a0; --violet:#7c4dff;
   --muted:#3d507c; --bg:#12305e; --road:#3b4458;
@@ -57,9 +57,10 @@ main{padding-block:44px 28px}
 .card:hover .art svg{transform:scale(1.06) rotate(-2deg)}
 .art.fraud{background:radial-gradient(circle at 50% 55%,#4a2fb8,#2b1c73)}
 .art.mobil{background:radial-gradient(circle at 50% 55%,#3b86ff,#1450c9)}
+.art.fight{background:radial-gradient(circle at 50% 55%,#ff7a4d,#c2321a)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
-.tag.a{background:var(--mint)}.tag.b{background:var(--sun)}
+.tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -85,7 +86,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, atau antar mobil pengisian sampai ke mesin ATM. Dua game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, atau antar mobil pengisian sampai ke mesin ATM. Tiga game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -165,6 +166,32 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Mobil Pengisian ke ATM</h2>
         <p>Kemudikan mobil SSI menghindari rintangan di jalan sampai tiba di Galeri ATM.</p>
         <a class="btn" href="mobil.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art fight">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon dua sarung tinju beradu">
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="translate(0 20) scale(.8)">
+              <rect x="8" y="56" width="22" height="30" rx="5" fill="#fff"/>
+              <path d="M30 52Q30 40 50 40H70Q92 40 92 68Q92 96 70 96H50Q30 96 30 84Z" fill="#ff5a36"/>
+              <path d="M46 40Q52 28 66 32Q74 36 70 44" fill="#ff5a36"/>
+            </g>
+            <g transform="translate(160 20) scale(-.8 .8)">
+              <rect x="8" y="56" width="22" height="30" rx="5" fill="#fff"/>
+              <path d="M30 52Q30 40 50 40H70Q92 40 92 68Q92 96 70 96H50Q30 96 30 84Z" fill="#1f6bff"/>
+              <path d="M46 40Q52 28 66 32Q74 36 70 44" fill="#1f6bff"/>
+            </g>
+            <path d="M80 44l6 16 16-4-10 14 14 10-17 1-3 17-6-15-14 8 5-16-14-8 17-3z" fill="#ffc933"/>
+          </g>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag c">Tarung</span>
+        <h2>Game Fighter</h2>
+        <p>Masuk ke arena dan adu jurus melawan lawanmu. Siapa yang paling jago bertarung?</p>
+        <a class="btn" href="fight.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
