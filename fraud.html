@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pejuang SSI vs FRAUD</title>
-<meta name="claude:search" content="Game tembak-menembak arcade ala space shooter. Pemain menggerakkan Pejuang SSI dengan mouse atau sentuhan untuk melawan monster raksasa bernama FRAUD yang menembakkan kartu ATM dan drone mesin. Tampilan neon gelap dengan power-up tembakan ganda, nyawa, dan perisai.">
+<meta name="claude:search" content="Game tembak-menembak arcade ala space shooter. Pemain memasukkan nama, lalu menggerakkan Pejuang SSI dengan mouse atau sentuhan untuk melawan monster raksasa bernama FRAUD yang menembakkan kartu ATM dan drone mesin. Tampilan neon gelap dengan power-up tembakan ganda, nyawa, dan perisai.">
 <style>
   :root { --neon:#38f9d7; --hot:#ff4d6d; --gold:#ffd23f; --bg:#070b1f; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html,body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:"Segoe UI",Tahoma,sans-serif; color:#fff; cursor:none; user-select:none; }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:"Segoe UI",Tahoma,sans-serif; color:#fff; cursor:none; user-select:none; -webkit-user-select:none; }
   canvas { display:block; width:100vw; height:100vh; }
   .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
     background:radial-gradient(circle at 50% 40%, rgba(20,30,80,.85), rgba(4,6,20,.95)); z-index:5; padding:20px; }
@@ -20,8 +20,19 @@
   .btn { margin-top:22px; padding:14px 38px; font-size:20px; font-weight:700; letter-spacing:2px; color:#04112b; background:linear-gradient(90deg,var(--neon),#7bffb0);
     border:none; border-radius:40px; cursor:pointer; box-shadow:0 0 25px rgba(56,249,215,.6); transition:transform .15s; }
   .btn:hover { transform:scale(1.07); }
+  .btn.ghost { background:transparent; color:var(--neon); border:2px solid var(--neon); box-shadow:none; font-size:16px; padding:10px 28px; margin-top:14px; }
   .key { display:inline-block; padding:2px 10px; border:1px solid var(--neon); border-radius:6px; margin:0 3px; color:var(--neon); }
   #final { font-size:22px; color:var(--gold); }
+  .namebox { margin-top:18px; display:flex; flex-direction:column; align-items:center; }
+  .namebox label { font-size:14px; letter-spacing:2px; color:var(--neon); margin-bottom:8px; }
+  #nameInput { width:min(320px,80vw); padding:12px 18px; font-size:20px; text-align:center; color:#fff; background:rgba(255,255,255,.08);
+    border:2px solid var(--neon); border-radius:30px; outline:none; cursor:text; user-select:text; -webkit-user-select:text;
+    box-shadow:0 0 16px rgba(56,249,215,.35); font-family:inherit; }
+  #nameInput::placeholder { color:rgba(207,216,255,.45); }
+  #nameInput:focus { box-shadow:0 0 28px rgba(56,249,215,.7); }
+  #nameInput.err { border-color:var(--hot); box-shadow:0 0 22px rgba(255,77,109,.7); animation:shk .3s; }
+  #nameErr { height:20px; margin-top:6px; font-size:14px; color:var(--hot); }
+  @keyframes shk { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
 </style>
 </head>
 <body>
@@ -35,13 +46,19 @@
      <span class="key">Klik / Tahan Klik Kiri</span> tembak<br>
      <span class="key">P</span> jeda</p>
   <p style="font-size:14px">Ambil item: <b style="color:#ffd23f">⚡</b> tembakan ganda &nbsp; <b style="color:#ff4d6d">+</b> nyawa &nbsp; <b style="color:#38f9d7">🛡</b> perisai</p>
-  <button class="btn" id="startBtn">MULAI TEMPUR</button>
+  <div class="namebox">
+    <label for="nameInput">MASUKKAN NAMA PEJUANG</label>
+    <input id="nameInput" type="text" maxlength="16" placeholder="Nama kamu..." autocomplete="off" spellcheck="false">
+    <div id="nameErr"></div>
+  </div>
+  <button class="btn" id="startBtn" style="margin-top:8px">MULAI TEMPUR</button>
 </div>
 
 <div class="overlay hidden" id="end">
   <h2 id="endTitle"></h2>
   <p id="final"></p>
   <button class="btn" id="againBtn">MAIN LAGI</button>
+  <button class="btn ghost" id="renameBtn">GANTI NAMA</button>
 </div>
 
 <script>
@@ -69,6 +86,7 @@
   const AIM_OFFSET = 110;
   const mouse = { x: innerWidth/2, y: innerHeight*0.8, down:false };
   let state='menu', player, bullets, ebullets, minions, parts, items, boss, score, shake, stars=[], time, paused=false, kills;
+  let playerName = '';
 
   for(let i=0;i<120;i++) stars.push({x:Math.random(), y:Math.random(), s:Math.random()*2+.3, v:Math.random()*40+10});
 
@@ -85,23 +103,52 @@
   addEventListener('mouseup', () => mouse.down=false);
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('touchstart', e => { mouse.down=true; const t=e.touches[0]; mouse.x=t.clientX; mouse.y=t.clientY-60; }, {passive:true});
-  addEventListener('touchmove', e => { const t=e.touches[0]; mouse.x=t.clientX; mouse.y=t.clientY-60; e.preventDefault(); }, {passive:false});
+  addEventListener('touchmove', e => { const t=e.touches[0]; mouse.x=t.clientX; mouse.y=t.clientY-60; if(state==='play') e.preventDefault(); }, {passive:false});
   addEventListener('touchend', () => mouse.down=false);
-  addEventListener('keydown', e => { if(e.key==='p'||e.key==='P'){ if(state==='play') paused=!paused; } });
+  addEventListener('keydown', e => { if(state==='play' && (e.key==='p'||e.key==='P')) paused=!paused; });
 
-  document.getElementById('startBtn').onclick = start;
+  // ---------- Nama pemain ----------
+  const nameInput = document.getElementById('nameInput');
+  const nameErr = document.getElementById('nameErr');
+  try{ nameInput.value = localStorage.getItem('ssi_player_name') || ''; }catch(e){}
+  nameInput.addEventListener('input', () => { nameInput.classList.remove('err'); nameErr.textContent=''; });
+  nameInput.addEventListener('keydown', e => { if(e.key==='Enter') tryStart(); });
+  setTimeout(()=>nameInput.focus(), 50);
+
+  function tryStart(){
+    const n = nameInput.value.trim().replace(/\s+/g,' ');
+    if(!n){
+      nameInput.classList.remove('err'); void nameInput.offsetWidth; nameInput.classList.add('err');
+      nameErr.textContent = 'Nama wajib diisi dulu ya!';
+      nameInput.focus();
+      return;
+    }
+    playerName = n;
+    try{ localStorage.setItem('ssi_player_name', n); }catch(e){}
+    start();
+  }
+
+  document.getElementById('startBtn').onclick = tryStart;
   document.getElementById('againBtn').onclick = start;
+  document.getElementById('renameBtn').onclick = () => {
+    document.getElementById('end').classList.add('hidden');
+    document.getElementById('menu').classList.remove('hidden');
+    state='menu';
+    nameInput.focus(); nameInput.select();
+  };
+
   function start(){
     reset(); state='play'; paused=false;
+    nameInput.blur();
     document.getElementById('menu').classList.add('hidden');
     document.getElementById('end').classList.add('hidden');
     beep(520,.2,'sawtooth',.06,300);
   }
   function finish(win){
     state='over'; mouse.down=false;
-    document.getElementById('endTitle').textContent = win ? '🏆 MONSTER FRAUD TUMBANG! SSI MENANG!' : '💥 PEJUANG SSI GUGUR...';
+    document.getElementById('endTitle').textContent = win ? '🏆 FRAUD TUMBANG! '+playerName.toUpperCase()+' MENANG!' : '💥 '+playerName.toUpperCase()+' GUGUR...';
     document.getElementById('endTitle').style.color = win ? '#38f9d7' : '#ff4d6d';
-    document.getElementById('final').textContent = 'Skor: '+score+'   |   Drone dihancurkan: '+kills;
+    document.getElementById('final').textContent = playerName+'  |  Skor: '+score+'   |   Drone dihancurkan: '+kills;
     document.getElementById('end').classList.remove('hidden');
   }
 
@@ -320,6 +367,14 @@
     ctx.fillStyle='#2d3b1a'; ctx.fillRect(-10,22,8,10); ctx.fillRect(2,22,8,10);
     if(mouse.down){ ctx.fillStyle='#ffd23f'; ctx.beginPath(); ctx.arc(13.5,-42,5+Math.random()*3,0,6.3); ctx.fill(); }
     ctx.restore();
+
+    // label nama pemain di bawah karakter
+    ctx.save();
+    ctx.font='bold 14px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const ny = Math.min(H-34, y+32*PS+14);
+    ctx.lineWidth=4; ctx.strokeStyle='rgba(4,6,20,.9)'; ctx.strokeText(playerName,x,ny);
+    ctx.fillStyle='#38f9d7'; ctx.fillText(playerName,x,ny);
+    ctx.restore();
   }
 
   function drawHUD(){
@@ -333,6 +388,7 @@
     ctx.textAlign='left'; ctx.font='bold 22px Segoe UI'; ctx.fillStyle='#38f9d7'; ctx.fillText('SKOR '+score, 20, 28);
     ctx.textAlign='right'; ctx.font='22px Segoe UI'; ctx.fillStyle='#ff4d6d';
     ctx.fillText('❤'.repeat(Math.max(0,player.hp)), W-20, 28);
+    ctx.font='bold 14px Segoe UI'; ctx.fillStyle='#cfd8ff'; ctx.fillText(playerName, W-20, 54);
     ctx.textAlign='left'; ctx.font='bold 14px Segoe UI'; let yy=56;
     if(player.power>0){ ctx.fillStyle='#ffd23f'; ctx.fillText('⚡ TEMBAK GANDA '+Math.ceil(player.power)+'s',20,yy); yy+=20; }
     if(player.shield>0){ ctx.fillStyle='#38f9d7'; ctx.fillText('🛡 PERISAI '+Math.ceil(player.shield)+'s',20,yy); }
