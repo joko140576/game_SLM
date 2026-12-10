@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud atau antar mobil pengisian sampai ke mesin ATM.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, dan jadi ninja.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -26,7 +26,7 @@ body{
     var(--bg);
   overflow-x:hidden;
 }
-.wrap{width:min(100%,960px);margin-inline:auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.wrap{width:min(100%,1120px);margin-inline:auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
 
 header{padding-block:20px}
 .logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
@@ -48,19 +48,27 @@ h1 em{font-style:normal;color:var(--sun)}
 @keyframes drive{from{left:-60px}to{left:calc(100% + 60px)}}
 
 main{padding-block:44px 28px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+/* grid 3 kolom di desktop, 2 di tablet, 1 di HP */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+@media (max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.cards{grid-template-columns:minmax(0,1fr)}}
 .card{display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 #07142f;overflow:hidden;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-5px);box-shadow:0 13px 0 #07142f}
 .art{position:relative;display:grid;place-items:center;height:210px;border-bottom:3px solid var(--ink);overflow:hidden}
 .art::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.14) 1.5px,transparent 1.6px) 0 0/18px 18px}
-.art svg{position:relative;width:190px;height:auto;max-height:190px;transition:transform .2s}
-.card:hover .art svg{transform:scale(1.06) rotate(-2deg)}
+.art svg{position:relative;width:190px;height:auto;max-height:190px;transition:transform .2s;animation:float 3.2s ease-in-out infinite}
+.card:hover .art svg{transform:scale(1.06) rotate(-2deg);animation-play-state:paused}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -7px}}
 .art.fraud{background:radial-gradient(circle at 50% 55%,#4a2fb8,#2b1c73)}
 .art.mobil{background:radial-gradient(circle at 50% 55%,#3b86ff,#1450c9)}
 .art.fight{background:radial-gradient(circle at 50% 55%,#ff7a4d,#c2321a)}
+.art.zombie{background:radial-gradient(circle at 50% 55%,#3f7a4a,#12301f)}
+.art.atm{background:radial-gradient(circle at 50% 55%,#1fb893,#0b6b5c)}
+.art.ninja{background:radial-gradient(circle at 50% 55%,#b8325f,#4a1038)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
+.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -86,7 +94,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, atau antar mobil pengisian sampai ke mesin ATM. Tiga game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, sampai jadi ninja. Enam game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -192,6 +200,99 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Game Fighter</h2>
         <p>Masuk ke arena dan adu jurus melawan lawanmu. Siapa yang paling jago bertarung?</p>
         <a class="btn" href="fight.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art zombie">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon zombie bangkit dari kuburan di bawah bulan">
+          <circle cx="132" cy="28" r="18" fill="#fff3b0"/>
+          <g fill="#e8d98a"><circle cx="126" cy="22" r="4"/><circle cx="138" cy="34" r="3"/></g>
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M10 122V74Q10 58 26 58T42 74V122Z" fill="#9aa7bd"/>
+            <path d="M26 70v22M18 78h16" fill="none"/>
+            <path d="M52 62Q48 24 84 22Q122 22 118 62Q118 92 102 100V112H68V100Q52 90 52 62Z" fill="#8fd75a"/>
+            <path d="M66 26 72 40 80 24 88 38 94 23" fill="#4a3b2a"/>
+            <circle cx="70" cy="60" r="13" fill="#fff"/>
+            <circle cx="102" cy="62" r="9" fill="#ffc933"/>
+            <path d="M68 85H104Q100 99 86 99T68 85Z" fill="#10244d"/>
+            <path d="M96 36l14 10M100 45l5-9M106 49l5-9" fill="none" stroke-width="3"/>
+            <path d="M124 122V100l-6-12q2-6 7-1l5 8V80q4-6 8 0v14l3-11q6-4 7 3l-4 18 7-6q7 0 3 7l-12 17Z" fill="#8fd75a"/>
+          </g>
+          <circle cx="73" cy="62" r="5" fill="#10244d"/><circle cx="101" cy="62" r="3" fill="#10244d"/>
+          <path d="M74 86h7v7h-7zM90 86h7v6h-7z" fill="#fff"/>
+          <path d="M0 140V122Q40 108 80 118T160 118V140Z" fill="#5b4330" stroke="#10244d" stroke-width="4"/>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag d">Survival</span>
+        <h2>War of Zombie</h2>
+        <p>Pasukan zombie sudah bangkit! Bertahan, lawan balik, dan jangan sampai tertangkap.</p>
+        <a class="btn" href="zombie.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art atm">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon mesin ATM dengan kartu dan uang">
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="34" y="8" width="92" height="126" rx="14" fill="#e6ecfa"/>
+            <rect x="44" y="16" width="72" height="16" rx="6" fill="#ffc933"/>
+            <rect x="46" y="39" width="68" height="38" rx="7" fill="#1f6bff"/>
+            <rect x="46" y="105" width="68" height="8" rx="4" fill="#2a3a63"/>
+            <path d="M54 110H106V130H54Z" fill="#7ee08a"/>
+            <circle cx="80" cy="120" r="5" fill="#d9ffd9" stroke-width="2.500"/>
+            <g transform="translate(112 76) rotate(-14)">
+              <rect width="40" height="27" rx="5" fill="#ff5a36"/>
+              <rect x="6" y="7" width="10" height="8" rx="2" fill="#ffc933" stroke-width="2"/>
+              <path d="M6 20h26" fill="none" stroke="#fff" stroke-width="2.500"/>
+            </g>
+            <circle cx="22" cy="42" r="14" fill="#ffc933"/>
+            <circle cx="20" cy="90" r="9" fill="#ffc933"/>
+          </g>
+          <text x="80" y="28.500" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="12" fill="#10244d">ATM</text>
+          <text x="22" y="47" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="13" fill="#10244d">Rp</text>
+          <g fill="#fff"><circle cx="65" cy="58" r="4"/><circle cx="75" cy="58" r="4"/><circle cx="85" cy="58" r="4"/><circle cx="95" cy="58" r="4"/></g>
+          <g fill="#566488"><rect x="57" y="83" width="11" height="6" rx="2"/><rect x="74" y="83" width="11" height="6" rx="2"/><rect x="91" y="83" width="11" height="6" rx="2"/><rect x="57" y="93" width="11" height="6" rx="2"/><rect x="74" y="93" width="11" height="6" rx="2"/></g>
+          <rect x="91" y="93" width="11" height="6" rx="2" fill="#2fd1a0"/>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag e">Simulasi</span>
+        <h2>ATM Simulator</h2>
+        <p>Coba jalankan mesin ATM virtual: masukkan kartu, tekan PIN latihan, dan selesaikan transaksi.</p>
+        <a class="btn" href="atm.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art ninja">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon ninja SSI dengan pedang dan shuriken">
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M104 58 140 14 147 12 146 20 112 66Z" fill="#e6ecfa"/>
+            <path d="M100 54 118 70" stroke-width="7" fill="none"/>
+            <path d="M112 52Q134 46 150 56L134 62 148 74Q128 74 112 62Z" fill="#ff5a36"/>
+            <circle cx="76" cy="68" r="46" fill="#2a3a63"/>
+            <path d="M33 52Q76 40 119 52L117 62Q76 52 35 62Z" fill="#ff5a36"/>
+            <path d="M40 66Q76 56 112 66Q112 88 94 88H58Q40 88 40 66Z" fill="#ffd2a8"/>
+            <path d="M52 68 70 73M100 68 82 73" fill="none"/>
+            <path d="M42 132Q46 108 76 110T110 132Z" fill="#2a3a63"/>
+            <rect x="60" y="39" width="32" height="15" rx="4" fill="#e6ecfa" stroke-width="3"/>
+            <g transform="translate(26 112)">
+              <path d="M0-20 5-5 20 0 5 5 0 20-5 5-20 0-5-5Z" fill="#cdd6e8"/>
+              <circle r="4" fill="#10244d"/>
+            </g>
+          </g>
+          <circle cx="62" cy="77" r="4.500" fill="#10244d"/><circle cx="90" cy="77" r="4.500" fill="#10244d"/>
+          <text x="76" y="50.500" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="11" fill="#10244d">SSI</text>
+          <g stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".8" fill="none"><path d="M8 40h20M4 52h16M12 64h12"/></g>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag f">Petualangan</span>
+        <h2>SSI is a Ninja</h2>
+        <p>Bergerak lincah, lompati rintangan, dan lempar shuriken. Tunjukkan jurus ninja SSI!</p>
+        <a class="btn" href="ninja.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
