@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>TTS Premium – Dunia ATM & Perbankan</title>
+<meta name="claude:search" content="Game teka-teki silang (TTS) gaya Indonesia dengan kotak mendatar dan menurun. Posisi kata diacak setiap kali dimuat, jawaban salah ditolak dengan peringatan “Salah!”. Tampilan gelap bernuansa emas, bertema istilah mesin ATM dan operasional perbankan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0d2530;--bg2:#12323f;--panel:#163b4a;--ink:#071820;--cell:#f6efdc;--cell2:#ffe9a8;--gold:#d4a845;--gold2:#f2d27a;--text:#eef3f2;--mute:#9db6bb;--bad:#ff5d5d;--ok:#2f8f5b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,var(--bg2),var(--bg));color:var(--text);font-family:Outfit,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(28px,5vw,46px);margin:0;letter-spacing:.01em;color:var(--gold2)}
+.sub{color:var(--mute);margin:6px 0 18px;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+button{font:600 14px Outfit,sans-serif;border:1px solid var(--gold);background:transparent;color:var(--gold2);padding:9px 16px;border-radius:999px;cursor:pointer}
+button.main{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05;border-color:transparent}
+button:hover{filter:brightness(1.12)}
+button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.stat{margin-left:auto;display:flex;gap:18px;color:var(--mute);font-size:14px}
+.stat b{color:var(--text);font-variant-numeric:tabular-nums}
+.board{background:var(--panel);border:1px solid rgba(212,168,69,.45);border-radius:18px;padding:14px;overflow-x:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#grid{display:grid;gap:2px;width:max-content;margin:0 auto}
+.cell{width:var(--cs);height:var(--cs);position:relative;border-radius:4px;display:flex;align-items:center;justify-content:center;font:700 calc(var(--cs)*.52) Outfit,sans-serif;color:#1b1a14;user-select:none}
+.cell.blk{background:var(--ink);opacity:.55}
+.cell.w{background:var(--cell);cursor:pointer}
+.cell.hl{background:var(--cell2)}
+.cell.cur{background:var(--gold);box-shadow:0 0 0 2px #fff inset}
+.cell.done{color:#14502f}
+.cell.rev{color:#6a4d0c}
+.cell i{position:absolute;top:1px;left:3px;font:600 calc(var(--cs)*.27) Outfit,sans-serif;font-style:normal;color:#6b5a2b}
+.cell.shake{animation:sh .35s;background:#ffb3b3}
+@keyframes sh{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.clues{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media(max-width:700px){.clues{grid-template-columns:1fr}}
+.clues section{background:var(--panel);border-radius:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.08)}
+.clues h2{font-family:Fraunces,serif;margin:0 0 8px;font-size:22px;color:var(--gold2)}
+.clues ol{list-style:none;margin:0;padding:0}
+.clues li{display:flex;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14.5px;line-height:1.4}
+.clues li:hover{background:rgba(255,255,255,.06)}
+.clues li.on{background:rgba(212,168,69,.2)}
+.clues li b{color:var(--gold2);min-width:24px}
+.clues li span{color:var(--mute)}
+.clues li.ok{opacity:.55;text-decoration:line-through}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 24px);transform:translate(-50%,-30px);background:var(--bad);color:#fff;font:800 22px Fraunces,serif;padding:10px 28px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.ov{position:fixed;inset:0;background:rgba(5,15,20,.8);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.ov.show{display:flex}
+.ov div{background:var(--panel);border:1px solid var(--gold);border-radius:20px;padding:30px;text-align:center;max-width:380px}
+.ov h2{font-family:Fraunces,serif;color:var(--gold2);font-size:34px;margin:0 0 8px}
+.who{color:var(--mute);font-size:15px}.who b{color:var(--gold2)}
+.low b{color:var(--bad)}
+.ov input{width:100%;margin:10px 0 16px;padding:12px 16px;border-radius:12px;border:1px solid var(--gold);background:var(--ink);color:var(--text);font:600 18px Outfit,sans-serif;text-align:center}
+.ov input:focus-visible{outline:2px solid var(--gold2)}
+.ov p{color:var(--mute);margin:0 0 6px}
+#kb{position:fixed;opacity:0;pointer-events:none;left:-100px;top:0;width:10px;height:10px}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TTS Premium</h1>
+  <p class="sub">Teka-teki silang istilah ATM &amp; perbankan. Waktu 5 menit per mode, tersedia 3 mode dengan susunan kotak berbeda.</p>
+  <div class="bar">
+    <span class="who">Pemain: <b id="pn">-</b></span>
+    <span class="who">Mode <b id="md">1/3</b></span>
+    <div class="stat"><span id="tmw">Sisa waktu <b id="tm">05:00</b></span><span>Terisi <b id="pg">0/0</b></span></div>
+  </div>
+  <div class="board"><div id="grid" role="application" aria-label="Teka-teki silang"></div></div>
+  <div class="clues">
+    <section><h2>Mendatar</h2><ol id="cA"></ol></section>
+    <section><h2>Menurun</h2><ol id="cD"></ol></section>
+  </div>
+  <p class="note">Ketik huruf pada kotak yang dipilih. Klik kotak yang sama untuk berganti arah mendatar/menurun. Huruf yang salah tidak akan terisi. Jika waktu 5 menit habis, kotak diacak ulang ke mode berikutnya (maksimal 3 mode).</p>
+</div>
+<input id="kb" autocomplete="off" autocapitalize="characters" aria-label="Input huruf">
+<div id="toast">Salah!</div>
+<div class="ov show" id="intro"><div><h2>Selamat datang</h2><p>Masukkan nama Anda sebelum mulai. Waktu 5 menit, 3 mode kotak.</p><input id="nm" maxlength="24" placeholder="Nama pemain" autocomplete="off"><button class="main" id="bGo">Mulai main</button></div></div>
+<div class="ov" id="fail"><div><h2 id="failT"></h2><p id="failM"></p><br><button class="main" id="bNext"></button></div></div>
+<div class="ov" id="win"><div><h2>Selamat!</h2><p id="winMsg"></p><button class="main" id="bAgain">Main lagi</button></div></div>
+
+<script>
+const WORDS="Denom,Modem,scheduler,sla,wincor,cm,faulted,dispenser,pinalty,fraud,upal,blokir,skimming,pm,ncr,collecting,restoking,mhu,presenter,kaset,ups,rpf,slm,ej,pin".split(",").map(s=>s.trim().toUpperCase());
+// Isi keterangan di sini nanti, contoh: "SLA":"Kesepakatan tingkat layanan"
+
+const CLUES={
+  "DENOM":"nama lain pecahan atau nominal ",
+  "MODEM":"Perangkat komunikasi di mesin ATM ",
+  "SCHEDULER":"petugas COU yang memonitoring ATM/CRM",
+  "SLA":"Target kerja yang harus dicapai COU",
+  "WINCOR":"Mesin yang menggunakan Robotic",
+  "CM":"Aktifitas perbaikan di mesin",
+  "FAULTED":"Istilah mesin yang mengalami kerusakan",
+  "DISPENSER":"Bagian dari lower compartement",
+  "PINALTY":"sanksi finansial karena melanggar kesepakatan dalam perjanjian kerja ",
+  "FRAUD":"Tindakan penipuan /kecurangan yang disengaja untuk mendapatkan keuntungan finansial secara tidak sah.",
+  "UPAL":"Nama istilah Uang diduga palsu",
+  "BLOKIR":"Salah PIN 3x",
+  "SKIMMING":"Salah satu tindak Kejahatan dimesin ATM",
+  "PM":"Aktifitas bersih-bersih di mesin ATM/CRM",
+  "NCR":"Mesin dengan sistem vakum",
+  "COLLECTING":"Aktifitas petugas di mesin CRM",
+  "RESTOKING":"Kegiatan pengisian di Mesin ATM",
+  "MHU":"Bahasa Indonesia = Counter Note Machine ",
+  "PRESENTER":"Bagian mesin ATM yang mendelivery uang dari Staker ke Exit Shuter",
+  "KASET":"Tempat penyimpanan uang di mesin ATM/CRM",
+  "UPS":"Alat infrastruktur ketika listrik Off ",
+  "RPF":"Problem pada Receipt Printer",
+  "SLM":"Istilah untuk Engineer/ teknisi ",
+  "EJ":"Rekaman data pada mesin ATM/CRM",
+  "PIN":"identitas rahasia setiap Nasabah "
+};
+
+function attempt(){
+  const g={},dm={},cells=[],placed=[];
+  const ok=(w,r,c,d)=>{
+    const dr=d==="D"?1:0,dc=d==="A"?1:0,e=x=>!g[x];
+    if(!e((r-dr)+","+(c-dc))||!e((r+dr*w.length)+","+(c+dc*w.length)))return false;
+    let hit=0;
+    for(let i=0;i<w.length;i++){
+      const rr=r+dr*i,cc=c+dc*i,k=rr+","+cc;
+      if(g[k]){ if(g[k]!==w[i]||dm[k][d])return false; hit++; }
+      else if(!e((rr+dc)+","+(cc+dr))||!e((rr-dc)+","+(cc-dr)))return false;
+    }
+    return hit>0;
+  };
+  const put=(w,r,c,d)=>{
+    for(let i=0;i<w.length;i++){
+      const rr=r+(d==="D"?i:0),cc=c+(d==="A"?i:0),k=rr+","+cc;
+      if(!g[k]){g[k]=w[i];dm[k]={};cells.push([rr,cc,w[i]]);}
+      dm[k][d]=true;
+    }
+    placed.push({w,r,c,d});
+  };
+  const tryPlace=w=>{
+    const cand=[];
+    for(const [r,c,ch] of cells)for(let i=0;i<w.length;i++)if(w[i]===ch)for(const d of["A","D"]){
+      const r0=r-(d==="D"?i:0),c0=c-(d==="A"?i:0);
+      if(ok(w,r0,c0,d))cand.push([r0,c0,d]);
+    }
+    if(!cand.length)return false;
+    const p=cand[Math.floor(Math.random()*cand.length)];
+    put(w,p[0],p[1],p[2]);return true;
+  };
+  const order=[...WORDS].sort((a,b)=>b.length-a.length+(Math.random()-.5)*3);
+  put(order.shift(),0,0,Math.random()<.5?"A":"D");
+  const left=order.filter(w=>!tryPlace(w));
+  for(const w of left)if(!tryPlace(w))return null;
+  const rs=cells.map(x=>x[0]),cs=cells.map(x=>x[1]);
+  const r0=Math.min(...rs),c0=Math.min(...cs),h=Math.max(...rs)-r0+1,w=Math.max(...cs)-c0+1;
+  if(h>22||w>22)return null;
+  return{h,w,words:placed.map(p=>({...p,r:p.r-r0,c:p.c-c0}))};
+}
+function gen(){
+  let best=null,found=0;const t=Date.now();
+  while((Date.now()-t<700||!best)&&found<6){
+    const r=attempt();if(!r)continue;found++;
+    if(!best||r.w*r.h<best.w*best.h)best=r;
+  }
+  return best;
+}
+
+const $=id=>document.getElementById(id);
+const LIMIT=300,ROUNDS=3;
+let P,cellMap,words,sel,timer=null,left=LIMIT,round=0,playing=false,player="";
+const fmt=s=>String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+
+function build(){
+  P=gen();cellMap={};words=P.words;
+  words.forEach(wd=>{wd.cells=[];
+    for(let i=0;i<wd.w.length;i++){
+      const r=wd.r+(wd.d==="D"?i:0),c=wd.c+(wd.d==="A"?i:0),k=r+","+c;
+      const o=cellMap[k]||(cellMap[k]={r,c,ch:wd.w[i],filled:false,ws:{}});
+      o.ws[wd.d]=wd;wd.cells.push(o);
+    }
+  });
+  const starts=[...new Set(words.map(w=>w.r+","+w.c))].map(k=>k.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const num={};starts.forEach((s,i)=>num[s[0]+","+s[1]]=i+1);
+  words.forEach(w=>w.n=num[w.r+","+w.c]);
+  Object.entries(num).forEach(([k,n])=>cellMap[k].n=n);
+  const g=$("grid"),cs=Math.max(22,Math.min(42,Math.floor((Math.min(innerWidth,1100)-64)/P.w)));
+  g.style.setProperty("--cs",cs+"px");
+  g.style.gridTemplateColumns=`repeat(${P.w},var(--cs))`;
+  g.innerHTML="";
+  for(let r=0;r<P.h;r++)for(let c=0;c<P.w;c++){
+    const o=cellMap[r+","+c],d=document.createElement("div");
+    if(!o){d.className="cell blk";}
+    else{d.className="cell w";o.el=d;if(o.n)d.innerHTML=`<i>${o.n}</i>`;d.insertAdjacentHTML("beforeend","<span></span>");
+      d.onclick=()=>pick(o);}
+    g.appendChild(d);
+  }
+  ["A","D"].forEach(d=>{
+    const ol=$("c"+d);ol.innerHTML="";
+    words.filter(w=>w.d===d).sort((a,b)=>a.n-b.n).forEach(w=>{
+      const li=document.createElement("li");
+      li.innerHTML=`<b>${w.n}.</b><span>${CLUES[w.w]||"Keterangan menyusul…"} (${w.w.length})</span>`;
+      li.onclick=()=>{if(!playing)return;sel={o:w.cells[0],d};paint();kb.focus();};
+      w.li=li;ol.appendChild(li);
+    });
+  });
+  const f=words.find(w=>w.d==="A")||words[0];
+  sel={o:f.cells[0],d:f.d};
+}
+function startRound(){
+  build();
+  left=LIMIT;$("md").textContent=(round+1)+"/"+ROUNDS;$("tm").textContent=fmt(left);$("tmw").classList.remove("low");
+  playing=true;clearInterval(timer);
+  timer=setInterval(()=>{left--;$("tm").textContent=fmt(left);$("tmw").classList.toggle("low",left<=30);if(left<=0)fail();},1000);
+  paint();kb.focus();
+}
+function fail(){
+  clearInterval(timer);playing=false;round++;
+  if(round<ROUNDS){
+    $("failT").textContent="Waktu habis!";
+    $("failM").textContent=`Maaf ${player}, waktu 5 menit sudah habis. Kotak diacak ulang ke mode ${round+1} dari ${ROUNDS}.`;
+    $("bNext").textContent="Lanjut ke mode "+(round+1);
+  }else{
+    $("failT").textContent="Permainan berakhir";
+    $("failM").textContent=`Maaf ${player}, ketiga mode sudah habis waktunya. Silakan coba lagi dari mode 1.`;
+    $("bNext").textContent="Main dari awal";round=0;
+  }
+  $("fail").classList.add("show");
+}
+function curWord(){return sel.o.ws[sel.d]||sel.o.ws[sel.d==="A"?"D":"A"];}
+function pick(o){
+  if(!playing)return;
+  if(sel.o===o){const n=sel.d==="A"?"D":"A";if(o.ws[n])sel.d=n;}
+  else sel.d=o.ws[sel.d]?sel.d:(sel.d==="A"?"D":"A");
+  sel.o=o;paint();kb.focus();
+}
+function paint(){
+  const cw=curWord(),all=Object.values(cellMap);let n=0;
+  all.forEach(o=>{
+    const on=o.filled;n+=on?1:0;
+    o.el.className="cell w"+(cw&&cw.cells.includes(o)?" hl":"")+(sel.o===o?" cur":"")+(on?" done":"");
+    o.el.lastChild.textContent=on?o.ch:"";
+  });
+  words.forEach(w=>{w.li.classList.toggle("on",w===cw);w.li.classList.toggle("ok",w.cells.every(c=>c.filled));});
+  $("pg").textContent=n+"/"+all.length;
+}
+function move(step){
+  const w=curWord(),i=w.cells.indexOf(sel.o),j=Math.max(0,Math.min(w.cells.length-1,i+step));
+  sel.o=w.cells[j];
+}
+function type(ch){
+  if(!playing)return;
+  const o=sel.o;
+  if(o.filled){advance();paint();return;}
+  if(ch===o.ch){o.filled=true;advance();paint();check();}
+  else{o.el.classList.add("shake");setTimeout(()=>o.el.classList.remove("shake"),360);toast("Salah!");}
+}
+function advance(){
+  const w=curWord(),i=w.cells.indexOf(sel.o);
+  for(let k=i+1;k<w.cells.length;k++)if(!w.cells[k].filled){sel.o=w.cells[k];return;}
+  if(i<w.cells.length-1)sel.o=w.cells[i+1];
+}
+function check(){
+  if(Object.values(cellMap).every(o=>o.filled)){
+    clearInterval(timer);playing=false;
+    $("winMsg").textContent=`Semua kotak terisi benar, ${player}. Waktu pengerjaan ${fmt(LIMIT-left)} pada mode ${round+1}.`;
+    $("win").classList.add("show");
+  }
+}
+let tt;
+function toast(msg,soft){
+  const t=$("toast");t.textContent=msg;t.style.background=soft?"#b8892b":"";
+  t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),soft?1400:900);
+}
+const kb=$("kb");
+kb.addEventListener("input",()=>{const v=kb.value.slice(-1);kb.value="";if(/[a-z]/i.test(v))type(v.toUpperCase());});
+kb.addEventListener("keydown",e=>{
+  if(!playing)return;
+  const k=e.key;
+  if(k==="Backspace"){e.preventDefault();move(-1);paint();}
+  else if(k==="ArrowRight"||k==="ArrowDown"){e.preventDefault();sel.d=(k==="ArrowRight")?"A":"D";move(1);paint();}
+  else if(k==="ArrowLeft"||k==="ArrowUp"){e.preventDefault();sel.d=(k==="ArrowLeft")?"A":"D";move(-1);paint();}
+  else if(k==="Tab"){e.preventDefault();const w=words[(words.indexOf(curWord())+1)%words.length];sel={o:w.cells[0],d:w.d};paint();}
+});
+document.addEventListener("keydown",e=>{if(playing&&document.activeElement===document.body&&/^[a-z]$/i.test(e.key))kb.focus();});
+function go(){
+  const n=$("nm").value.trim();
+  if(!n){toast("Isi nama dulu",true);$("nm").focus();return;}
+  player=n;$("pn").textContent=n;round=0;$("intro").classList.remove("show");startRound();
+}
+$("bGo").onclick=go;
+$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+$("bNext").onclick=()=>{$("fail").classList.remove("show");startRound();};
+$("bAgain").onclick=()=>{$("win").classList.remove("show");round=0;startRound();};
+$("nm").focus();
+</script>
+</body>
+</html>
