@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, dan jadi ninja.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, dan jadi ninja.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -65,10 +65,11 @@ main{padding-block:44px 28px}
 .art.zombie{background:radial-gradient(circle at 50% 55%,#3f7a4a,#12301f)}
 .art.atm{background:radial-gradient(circle at 50% 55%,#1fb893,#0b6b5c)}
 .art.ninja{background:radial-gradient(circle at 50% 55%,#b8325f,#4a1038)}
+.art.tts{background:radial-gradient(circle at 50% 55%,#f5a623,#b3560f)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
-.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}
+.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -94,7 +95,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, sampai jadi ninja. Enam game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, sampai jadi ninja. Tujuh game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -293,6 +294,41 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>SSI is a Ninja</h2>
         <p>Bergerak lincah, lompati rintangan, dan lempar shuriken. Tunjukkan jurus ninja SSI!</p>
         <a class="btn" href="ninja.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art tts">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon kotak teka-teki silang berisi huruf SSI">
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="14" y="4" width="132" height="132" rx="12" fill="#10244d"/>
+            <rect x="20" y="10" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="80" y="10" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="110" y="10" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="20" y="40" width="30" height="30" rx="3" fill="#ffc933" stroke-width="2.500"/>
+            <rect x="50" y="40" width="30" height="30" rx="3" fill="#ffc933" stroke-width="2.500"/>
+            <rect x="80" y="40" width="30" height="30" rx="3" fill="#ffc933" stroke-width="2.500"/>
+            <rect x="110" y="40" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="50" y="70" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="110" y="70" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="20" y="100" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="50" y="100" width="30" height="30" rx="3" fill="#fff" stroke-width="2.500"/>
+            <rect x="80" y="100" width="30" height="30" rx="3" fill="#2fd1a0" stroke-width="2.500"/>
+          </g>
+          <g font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" fill="#10244d" text-anchor="middle">
+            <text x="24" y="21" font-size="9" text-anchor="start">1</text>
+            <text x="35" y="62" font-size="24">S</text>
+            <text x="65" y="62" font-size="24">S</text>
+            <text x="95" y="62" font-size="24">I</text>
+            <text x="95" y="123" font-size="24">?</text>
+          </g>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag g">Puzzle</span>
+        <h2>TTS versi SSI</h2>
+        <p>Isi kotak-kotak kosong dengan jawaban yang tepat. Asah otak dengan teka-teki silang bertema SSI!</p>
+        <a class="btn" href="tts.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
