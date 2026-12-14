@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pejuang SSI vs FRAUD</title>
-<meta name="claude:search" content="Game tembak-menembak arcade ala space shooter. Pemain memasukkan nama, lalu menggerakkan Pejuang SSI dengan mouse atau sentuhan untuk melawan monster raksasa bernama FRAUD yang menembakkan kartu ATM dan drone mesin. Tampilan neon gelap dengan power-up tembakan ganda, nyawa, dan perisai.">
+<meta name="claude:search" content="Game tembak-menembak arcade ala space shooter. Pemain memasukkan nama, lalu menggerakkan Pejuang SSI dengan mouse atau sentuhan untuk melawan monster raksasa bernama FRAUD yang menembakkan kartu ATM dan drone mesin. Karakter dirender dengan pencahayaan ala 3D, tampilan neon gelap dengan power-up tembakan ganda, nyawa, dan perisai.">
 <style>
   :root { --neon:#38f9d7; --hot:#ff4d6d; --gold:#ffd23f; --bg:#070b1f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -82,7 +82,7 @@
   }
 
   // ---------- State ----------
-  const PS = 1.7;
+  const PS = 1.9;
   const AIM_OFFSET = 110;
   const mouse = { x: innerWidth/2, y: innerHeight*0.8, down:false };
   let state='menu', player, bullets, ebullets, minions, parts, items, boss, score, shake, stars=[], time, paused=false, kills;
@@ -171,7 +171,7 @@
     player.cd-=dt; player.inv-=dt; player.power-=dt; player.shield-=dt;
     if(mouse.down && player.cd<=0){
       player.cd = .11;
-      const mx=player.x+14*PS, my=player.y-34*PS;
+      const mx=player.x+14*PS, my=player.y-42*PS;
       bullets.push({x:mx,y:my,vx:0,vy:-900});
       if(player.power>0){
         bullets.push({x:mx,y:my,vx:-180,vy:-860});
@@ -221,7 +221,7 @@
           shake=30; beep(80,.8,'sawtooth',.12,-50); score+=500; finish(true); return; }
       }
       for(const m of minions){
-        if(Math.hypot(b.x-m.x,b.y-m.y)<22){ b.y=-999; m.hp--; boom(b.x,b.y,'#38f9d7',4,140);
+        if(Math.hypot(b.x-m.x,b.y-m.y)<24){ b.y=-999; m.hp--; boom(b.x,b.y,'#38f9d7',4,140);
           if(m.hp<=0){ boom(m.x,m.y,'#ff9f1c',22,300); score+=25; kills++; shake=6; beep(140,.2,'sawtooth',.07,-80);
             if(Math.random()<.28) items.push({x:m.x,y:m.y,type:['pw','hp','sh'][Math.floor(Math.random()*3)]}); }
         }
@@ -238,11 +238,11 @@
         if(player.inv<=0) hurt();
       }
     }
-    for(const m of minions){ if(player.inv<=0 && player.shield<=0 && Math.hypot(m.x-player.x,m.y-player.y)<30){ m.hp=0; boom(m.x,m.y,'#ff9f1c',20,260); hurt(); } }
+    for(const m of minions){ if(player.inv<=0 && player.shield<=0 && Math.hypot(m.x-player.x,m.y-player.y)<32){ m.hp=0; boom(m.x,m.y,'#ff9f1c',20,260); hurt(); } }
 
     // items
     for(const it of items){ it.y+=dt*110;
-      if(Math.hypot(it.x-player.x,it.y-player.y)<30){ it.y=H+99; beep(700,.15,'triangle',.07,500);
+      if(Math.hypot(it.x-player.x,it.y-player.y)<32){ it.y=H+99; beep(700,.15,'triangle',.07,500);
         if(it.type==='pw') player.power=9; else if(it.type==='hp') player.hp=Math.min(8,player.hp+1); else player.shield=6; } }
     items = items.filter(i=>i.y<H+30);
 
@@ -256,122 +256,233 @@
     if(player.hp<=0){ boom(player.x,player.y,'#fff',50,420); finish(false); }
   }
 
-  // ---------- Draw ----------
+  // ---------- Draw helpers (shading 3D) ----------
   function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function grad(g,stops){ stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s)); return g; }
+  function lin(x0,y0,x1,y1,stops){ return grad(ctx.createLinearGradient(x0,y0,x1,y1),stops); }
+  // bola dengan highlight spekular -> kesan volume 3D
+  function ball(x,y,rx,ry,c1,c2,c3,spec=true){
+    const R=Math.max(rx,ry);
+    const g=ctx.createRadialGradient(x-rx*.35,y-ry*.4,R*.05,x,y,R*1.15);
+    g.addColorStop(0,c1); g.addColorStop(.45,c2); g.addColorStop(1,c3);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,6.283); ctx.fill();
+    if(spec){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x-rx*.35,y-ry*.45,rx*.22,ry*.14,-.6,0,6.283); ctx.fill(); }
+  }
 
   function drawBg(dt){
-    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0a0f35'); g.addColorStop(1,'#1b0b2e');
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070b2b'); g.addColorStop(.6,'#1b0b3e'); g.addColorStop(1,'#2a0c3a');
     ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const n=ctx.createRadialGradient(W*.75,H*.3,10,W*.75,H*.3,W*.4); n.addColorStop(0,'rgba(120,60,255,.22)'); n.addColorStop(1,'rgba(120,60,255,0)');
+    ctx.fillStyle=n; ctx.fillRect(0,0,W,H);
     ctx.fillStyle='#fff';
     for(const s of stars){ s.y+=s.v*dt/H; if(s.y>1) s.y=0; ctx.globalAlpha=.4+s.s/4; ctx.fillRect(s.x*W,s.y*H,s.s,s.s); }
     ctx.globalAlpha=1;
-    ctx.fillStyle='#0d1238';
-    for(let i=0;i<W;i+=70){ const h=60+((i*37)%90); ctx.fillRect(i,H-h,52,h); }
-    ctx.fillStyle='#080c28'; ctx.fillRect(0,H-26,W,26);
-    ctx.strokeStyle='rgba(56,249,215,.25)'; ctx.beginPath(); ctx.moveTo(0,H-26); ctx.lineTo(W,H-26); ctx.stroke();
+    for(let i=0;i<W;i+=70){ const h=60+((i*37)%90);
+      ctx.fillStyle=lin(i,0,i+52,0,['#1a2160','#0d1238','#070a22']); ctx.fillRect(i,H-h,52,h);
+      ctx.fillStyle='rgba(255,220,120,.35)'; for(let j=H-h+10;j<H-30;j+=16) ctx.fillRect(i+8+((j*7+i)%3)*14,j,6,6); }
+    ctx.fillStyle=lin(0,H-26,0,H,['#14194a','#05071a']); ctx.fillRect(0,H-26,W,26);
+    ctx.strokeStyle='rgba(56,249,215,.35)'; ctx.beginPath(); ctx.moveTo(0,H-26); ctx.lineTo(W,H-26); ctx.stroke();
   }
 
   // ---------- Monster FRAUD ----------
   function drawBoss(){
     if(boss.hp<=0) return;
     const {x,y,w,h,phase} = boss, hit = boss.flash>0, cy = y+h/2, hw = w/2;
-    const glow = phase===1?'#a24bff':phase===2?'#ff9f1c':'#ff2d55';
-    const dark = phase===1?'#2a0f5c':phase===2?'#5c2a0a':'#5c0a1c';
-    const mid  = phase===1?'#6a2bd9':phase===2?'#d96a1a':'#e0183f';
+    const P = phase===1?['#d3a4ff','#6a2bd9','#1c0745','#a24bff']:phase===2?['#ffd08a','#d96a1a','#3d1503','#ff9f1c']:['#ff9fb2','#e0183f','#36040f','#ff2d55'];
+    const [hi,mid,dk,glow]=P;
     const bob = Math.sin(time*3)*3;
     ctx.save(); ctx.translate(0,bob);
-    ctx.shadowColor = hit?'#fff':glow; ctx.shadowBlur = hit?34:26;
 
-    // tentacles
-    ctx.lineCap='round'; ctx.strokeStyle = hit?'#fff':dark; ctx.lineWidth=13;
+    // aura
+    const au=ctx.createRadialGradient(x,cy,hw*.3,x,cy,hw*1.7); au.addColorStop(0,glow+'66'); au.addColorStop(1,glow+'00');
+    ctx.fillStyle=au; ctx.fillRect(x-hw*1.8,cy-hw*1.5,hw*3.6,hw*3);
+
+    // sayap membran
+    for(const s of [-1,1]){
+      const wy=Math.sin(time*5)*6;
+      ctx.fillStyle=hit?'#fff':lin(x+s*hw*.6,cy,x+s*(hw+60),cy,[dk,mid,dk]);
+      ctx.beginPath(); ctx.moveTo(x+s*hw*.7,cy-34); ctx.lineTo(x+s*(hw+46),cy-70+wy); ctx.lineTo(x+s*(hw+22),cy-14);
+      ctx.lineTo(x+s*(hw+50),cy+6); ctx.lineTo(x+s*(hw+20),cy+20); ctx.lineTo(x+s*(hw+34),cy+46); ctx.lineTo(x+s*hw*.7,cy+34); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.22)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+s*hw*.7,cy-20); ctx.lineTo(x+s*(hw+46),cy-70+wy); ctx.moveTo(x+s*hw*.7,cy); ctx.lineTo(x+s*(hw+50),cy+6); ctx.moveTo(x+s*hw*.7,cy+20); ctx.lineTo(x+s*(hw+34),cy+46); ctx.stroke();
+    }
+
+    // tentakel bersegmen (bola 3D)
     for(let i=0;i<6;i++){
-      const bx = x-hw+w*(i+.5)/6, sw = Math.sin(time*4+i*1.3)*14;
-      ctx.beginPath(); ctx.moveTo(bx,y+h-30); ctx.quadraticCurveTo(bx+sw,y+h+4,bx-sw*.6,y+h+26); ctx.stroke();
+      const bx=x-hw+w*(i+.5)/6, sw=Math.sin(time*4+i*1.3);
+      for(let k=0;k<9;k++){
+        const t=k/8, px=bx+sw*16*t*t+Math.sin(time*3+i+k*.5)*3, py=y+h-34+t*62, r=11-t*7;
+        ball(px,py,r,r,hit?'#fff':hi,hit?'#fff':mid,dk,k%3===0);
+      }
     }
-    // wings / side spikes
-    ctx.fillStyle = hit?'#fff':dark;
+
+    // tanduk metalik emas
     for(const s of [-1,1]){
-      ctx.beginPath(); ctx.moveTo(x+s*hw*.8,cy-30); ctx.lineTo(x+s*(hw+34),cy-58+Math.sin(time*5)*6);
-      ctx.lineTo(x+s*(hw+10),cy-10); ctx.lineTo(x+s*(hw+38),cy+14); ctx.lineTo(x+s*hw*.8,cy+20); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=hit?'#fff':lin(x+s*hw*.2,y,x+s*hw*.75,y-40,['#7a4a00','#ffd23f','#fff3b0','#c98a00']);
+      ctx.beginPath(); ctx.moveTo(x+s*hw*.5,y+12); ctx.quadraticCurveTo(x+s*hw*.82,y-18,x+s*hw*.66,y-54);
+      ctx.quadraticCurveTo(x+s*hw*.36,y-16,x+s*hw*.2,y+18); ctx.closePath(); ctx.fill();
     }
-    // horns
-    ctx.fillStyle = hit?'#fff':'#ffd23f';
-    for(const s of [-1,1]){
-      ctx.beginPath(); ctx.moveTo(x+s*hw*.45,y+8); ctx.quadraticCurveTo(x+s*hw*.75,y-18,x+s*hw*.62,y-46);
-      ctx.quadraticCurveTo(x+s*hw*.38,y-14,x+s*hw*.22,y+14); ctx.closePath(); ctx.fill();
+
+    // badan: bola volumetrik
+    ctx.shadowColor=hit?'#fff':glow; ctx.shadowBlur=hit?36:28;
+    const bg=ctx.createRadialGradient(x-hw*.3,cy-h*.28,8,x,cy,hw*1.05);
+    bg.addColorStop(0,hit?'#fff':hi); bg.addColorStop(.38,hit?'#fff':mid); bg.addColorStop(1,hit?'#fff':dk);
+    ctx.fillStyle=bg; ctx.beginPath(); ctx.ellipse(x,cy,hw,h/2,0,0,6.283); ctx.fill(); ctx.shadowBlur=0;
+
+    // sisik (di-clip ke badan)
+    ctx.save(); ctx.beginPath(); ctx.ellipse(x,cy,hw,h/2,0,0,6.283); ctx.clip();
+    for(let r=0;r<8;r++) for(let c=-9;c<=9;c++){
+      const sx=x+c*18+(r%2)*9, sy=y+14+r*18;
+      ctx.strokeStyle='rgba(0,0,0,.32)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(sx,sy,9,.1,Math.PI-.1); ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(sx,sy-1.5,9,Math.PI+.4,-.4); ctx.stroke();
     }
-    // body
-    const bg = ctx.createRadialGradient(x,cy-20,10,x,cy,hw+10); bg.addColorStop(0,hit?'#fff':mid); bg.addColorStop(1,hit?'#fff':dark);
-    ctx.fillStyle=bg; ctx.beginPath(); ctx.ellipse(x,cy,hw,h/2,0,0,6.283); ctx.fill();
-    ctx.shadowBlur=0;
-    // cracks / veins
-    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2;
-    for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(x+s*hw*.9,cy-10); ctx.lineTo(x+s*hw*.7,cy+4); ctx.lineTo(x+s*hw*.78,cy+22); ctx.lineTo(x+s*hw*.55,cy+34); ctx.stroke(); }
-    // name plate
-    ctx.font='900 '+Math.floor(w/7)+'px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.lineWidth=4; ctx.strokeStyle='#1a0033'; ctx.strokeText('FRAUD',x,y+22); ctx.fillStyle='#ffd23f'; ctx.fillText('FRAUD',x,y+22);
-    // eyes (mengikuti pemain)
-    const a = aimAt(x,cy), px=Math.cos(a)*5, py=Math.sin(a)*4, ex=hw*.42, ey=cy-6, er=w/11;
+    // bayangan bawah + cahaya tepi
+    const sh=ctx.createLinearGradient(0,y,0,y+h); sh.addColorStop(0,'rgba(255,255,255,.14)'); sh.addColorStop(.55,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.55)');
+    ctx.fillStyle=sh; ctx.fillRect(x-hw,y,w,h);
+    ctx.restore();
+    ctx.strokeStyle=glow+'aa'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.ellipse(x,cy,hw-1,h/2-1,0,.2,1.3); ctx.stroke();
+
+    // plat nama metalik
+    const pw=w*.52, ph=w/6.2, py=y+6;
+    ctx.fillStyle=lin(0,py,0,py+ph,['#fff3b0','#d9a21b','#6a4300','#c98a00']); roundRect(x-pw/2,py,pw,ph,6); ctx.fill();
+    ctx.strokeStyle='#3a2400'; ctx.lineWidth=2; ctx.stroke();
+    ctx.font='900 '+Math.floor(ph*.78)+'px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(255,255,255,.5)'; ctx.fillText('FRAUD',x,py+ph/2-1);
+    ctx.fillStyle='#2a0033'; ctx.fillText('FRAUD',x,py+ph/2+1);
+
+    // mata menyala
+    const a = aimAt(x,cy), px=Math.cos(a)*5, pyy=Math.sin(a)*4, ex=hw*.42, ey=cy-4, er=w/10;
     for(const s of [-1,1]){
       ctx.save(); ctx.translate(x+s*ex,ey);
-      ctx.fillStyle = hit?'#ddd':'#fffbd0'; ctx.shadowColor=glow; ctx.shadowBlur=16;
-      ctx.beginPath(); ctx.ellipse(0,0,er,er*.8,s*-.25,0,6.283); ctx.fill(); ctx.shadowBlur=0;
-      ctx.fillStyle='#d1002f'; ctx.beginPath(); ctx.arc(px,py,er*.5,0,6.283); ctx.fill();
-      ctx.fillStyle='#000'; ctx.fillRect(px-1.5,py-er*.45,3,er*.9);
-      // alis marah
-      ctx.fillStyle=dark; ctx.beginPath(); ctx.moveTo(-er-6,-er*.9+s*-8); ctx.lineTo(er+6,-er*.9+s*8); ctx.lineTo(er+6,-er*.9+s*8-12); ctx.lineTo(-er-6,-er*.9+s*-8-12); ctx.closePath(); ctx.fill();
+      ctx.shadowColor=glow; ctx.shadowBlur=22;
+      ball(0,0,er,er*.8,'#ffffff','#fff3a8','#d6a400',false); ctx.shadowBlur=0;
+      const ir=ctx.createRadialGradient(px-2,pyy-2,1,px,pyy,er*.62); ir.addColorStop(0,'#ffec70'); ir.addColorStop(.5,'#ff2d2d'); ir.addColorStop(1,'#5a0010');
+      ctx.fillStyle=ir; ctx.beginPath(); ctx.arc(px,pyy,er*.55,0,6.283); ctx.fill();
+      ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(px,pyy,2,er*.48,0,0,6.283); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(px-er*.2,pyy-er*.22,er*.13,0,6.283); ctx.fill();
+      ctx.fillStyle=lin(0,-er*1.5,0,-er*.6,[dk,mid]); ctx.beginPath();
+      ctx.moveTo(-er-7,-er*.8+s*-9); ctx.lineTo(er+7,-er*.8+s*9); ctx.lineTo(er+7,-er*.8+s*9-14); ctx.lineTo(-er-7,-er*.8+s*-9-14); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-    // mouth
-    const open = 10 + (phase-1)*7 + (Math.sin(time*6)+1)*3, my = cy+h*.26, mw = hw*.62;
-    ctx.fillStyle='#14000a'; ctx.beginPath(); ctx.moveTo(x-mw,my);
-    ctx.quadraticCurveTo(x,my+open*2.2,x+mw,my); ctx.quadraticCurveTo(x,my-open*.6,x-mw,my); ctx.fill();
-    ctx.fillStyle='#fff';
+
+    // mulut + gigi + lidah
+    const open = 10 + (phase-1)*7 + (Math.sin(time*6)+1)*3, my = cy+h*.27, mw = hw*.62;
+    ctx.fillStyle=lin(0,my-6,0,my+open*2.2,['#2a0010','#0a0004']);
+    ctx.beginPath(); ctx.moveTo(x-mw,my); ctx.quadraticCurveTo(x,my+open*2.2,x+mw,my); ctx.quadraticCurveTo(x,my-open*.6,x-mw,my); ctx.fill();
+    ctx.fillStyle=lin(0,my+open*.7,0,my+open*1.6,['#ff6a8a','#a3002c']); ctx.beginPath(); ctx.ellipse(x,my+open*1.15,mw*.45,open*.55,0,0,6.283); ctx.fill();
     const n=7; for(let i=0;i<n;i++){
       const tx=x-mw+mw*2*(i+.5)/n, dep=Math.sin((i+.5)/n*Math.PI)*open*.9;
-      ctx.beginPath(); ctx.moveTo(tx-5,my-1); ctx.lineTo(tx+5,my-1); ctx.lineTo(tx,my+4+dep*.5); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(tx-4,my+dep*1.45); ctx.lineTo(tx+4,my+dep*1.45); ctx.lineTo(tx,my+dep*1.45-7); ctx.fill();
+      ctx.fillStyle=lin(tx-5,my,tx+5,my,['#bbb','#fff','#999']);
+      ctx.beginPath(); ctx.moveTo(tx-5,my-1); ctx.lineTo(tx+5,my-1); ctx.lineTo(tx,my+5+dep*.5); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(tx-4,my+dep*1.45); ctx.lineTo(tx+4,my+dep*1.45); ctx.lineTo(tx,my+dep*1.45-8); ctx.fill();
     }
     ctx.restore();
   }
 
+  // ---------- Drone ATM ----------
   function drawMinion(m){
     ctx.save(); ctx.translate(m.x,m.y);
-    ctx.fillStyle='#d9e2ff'; roundRect(-16,-18,32,36,5); ctx.fill();
-    ctx.fillStyle='#1f4fd1'; ctx.fillRect(-11,-13,22,13);
-    ctx.fillStyle='#38f9d7'; ctx.fillRect(-9,-11,18,9);
-    ctx.fillStyle='#222'; ctx.fillRect(-9,5,18,4);
-    ctx.fillStyle='#ff4d6d'; ctx.beginPath(); ctx.arc(-22,0,5,0,6.3); ctx.arc(22,0,5,0,6.3); ctx.fill();
-    ctx.fillStyle='#fff'; ctx.font='bold 8px Segoe UI'; ctx.textAlign='center'; ctx.fillText('ATM',0,16);
+    // cahaya bawah
+    const ug=ctx.createRadialGradient(0,26,2,0,26,34); ug.addColorStop(0,'rgba(255,77,109,.6)'); ug.addColorStop(1,'rgba(255,77,109,0)');
+    ctx.fillStyle=ug; ctx.fillRect(-36,-8,72,70);
+    // lengan + rotor berputar
+    for(const s of [-1,1]){
+      ctx.fillStyle=lin(0,-3,0,5,['#8a93b8','#2a2f4a']); ctx.fillRect(s>0?14:-30,-4,16,7);
+      const rx=s*28, spin=m.t*40;
+      ball(rx,0,6,6,'#ffb0b8','#ff4d6d','#4a0010');
+      ctx.fillStyle='rgba(200,220,255,.28)'; ctx.beginPath(); ctx.ellipse(rx,-6,19,4+Math.abs(Math.sin(spin))*2,0,0,6.283); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(rx-18*Math.cos(spin),-6-3*Math.sin(spin)); ctx.lineTo(rx+18*Math.cos(spin),-6+3*Math.sin(spin)); ctx.stroke();
+    }
+    // bodi logam
+    ctx.fillStyle=lin(-17,0,17,0,['#4a5278','#e8eeff','#aab4d8','#2a2f4a']); roundRect(-17,-20,34,40,7); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.2; ctx.stroke();
+    // layar
+    ctx.fillStyle='#04112b'; roundRect(-12,-15,24,15,3); ctx.fill();
+    const sg=ctx.createRadialGradient(-3,-9,1,0,-7,14); sg.addColorStop(0,'#c8fff4'); sg.addColorStop(.5,'#38f9d7'); sg.addColorStop(1,'#0a5a8a');
+    ctx.fillStyle=sg; roundRect(-10.5,-13.5,21,12,2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(-10,-13,21,3);
+    // slot kartu + kartu menyembul
+    ctx.fillStyle='#0a0c1a'; ctx.fillRect(-10,5,20,4);
+    ctx.fillStyle=lin(-8,0,8,0,['#ffd23f','#fff3b0','#c98a00']); ctx.fillRect(-7,8,14,4);
+    ctx.fillStyle='#fff'; ctx.font='bold 8px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('ATM',0,16);
+    // mata merah jahat
+    ball(0,-18,3,3,'#ffd0d0','#ff2d2d','#600',false);
     ctx.restore();
   }
 
+  // ---------- Pejuang SSI ----------
   function drawPlayer(){
     if(player.hp<=0) return;
     if(player.inv>0 && Math.floor(time*20)%2===0) return;
     const {x,y} = player;
+    // bayangan tanah
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x,y+36*PS,18*PS,4.5*PS,0,0,6.283); ctx.fill();
     ctx.save(); ctx.translate(x,y); ctx.scale(PS,PS);
-    if(player.shield>0){ ctx.strokeStyle='rgba(56,249,215,.9)'; ctx.lineWidth=3; ctx.shadowColor='#38f9d7'; ctx.shadowBlur=18;
-      ctx.beginPath(); ctx.arc(0,0,34,0,6.3); ctx.stroke(); ctx.shadowBlur=0; }
-    ctx.fillStyle='#222'; ctx.fillRect(10,-34,7,34);
-    ctx.fillStyle='#555'; ctx.fillRect(11,-40,5,8);
-    ctx.fillStyle='#b3171f'; roundRect(-14,-4,28,26,6); ctx.fill();
-    ctx.fillStyle='#fff'; ctx.font='900 13px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.lineWidth=2; ctx.strokeStyle='#5a0a0f'; ctx.strokeText('SSI',0,10); ctx.fillText('SSI',0,10);
-    ctx.fillStyle='#e8b98a'; ctx.beginPath(); ctx.arc(13,-2,5,0,6.3); ctx.arc(-13,6,5,0,6.3); ctx.fill();
-    ctx.fillStyle='#e8b98a'; ctx.beginPath(); ctx.arc(0,-14,11,0,6.3); ctx.fill();
-    ctx.fillStyle='#fff'; ctx.fillRect(-11,-20,22,5);
-    ctx.fillStyle='#b3171f'; ctx.fillRect(-11,-18,22,2);
-    ctx.fillStyle='#3d5a1e'; ctx.beginPath(); ctx.arc(0,-17,11,Math.PI,0); ctx.fill();
-    ctx.fillStyle='#111'; ctx.fillRect(-5,-13,3,3); ctx.fillRect(2,-13,3,3);
-    ctx.fillStyle='#2d3b1a'; ctx.fillRect(-10,22,8,10); ctx.fillRect(2,22,8,10);
-    if(mouse.down){ ctx.fillStyle='#ffd23f'; ctx.beginPath(); ctx.arc(13.5,-42,5+Math.random()*3,0,6.3); ctx.fill(); }
+
+    // senapan metalik
+    ctx.fillStyle=lin(9,0,19,0,['#0d0d12','#6b7280','#1a1a22']); ctx.fillRect(10,-36,9,40);
+    ctx.fillStyle=lin(11,0,17,0,['#222','#9aa3b5','#222']); ctx.fillRect(11.5,-44,5,10);
+    ctx.fillStyle='#000'; ctx.fillRect(12.5,-45,3,3);
+    ctx.fillStyle=lin(0,-12,0,2,['#3a3a44','#15151b']); roundRect(9,-14,11,12,2); ctx.fill();
+
+    // kaki + sepatu bot
+    for(const s of [-1,1]){
+      ctx.fillStyle=lin(s*6-5,0,s*6+5,0,['#1c2a10','#5c7a34','#1c2a10']); roundRect(s*6-5,20,10,12,3); ctx.fill();
+      ctx.fillStyle=lin(0,30,0,36,['#2a1a10','#0a0604']); roundRect(s*6-6,30,12,6,3); ctx.fill();
+    }
+
+    // tubuh: rompi merah dengan volume
+    ctx.fillStyle=lin(-15,0,15,0,['#5a0a0f','#e0303a','#b3171f','#4a080c']); roundRect(-15,-6,30,28,8); ctx.fill();
+    ctx.strokeStyle='rgba(255,140,140,.4)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.18)'; roundRect(-11,-4,10,12,4); ctx.fill();
+    // sabuk + tali
+    ctx.fillStyle=lin(0,16,0,21,['#4a3410','#1a1206']); ctx.fillRect(-15,17,30,5);
+    ctx.fillStyle='#ffd23f'; ctx.fillRect(-3,17.5,6,4);
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(-12,-5,3,16); ctx.fillRect(9,-5,3,16);
+    ctx.fillStyle='#fff'; ctx.font='900 12px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineWidth=2.5; ctx.strokeStyle='#3a0508'; ctx.strokeText('SSI',0,8); ctx.fillText('SSI',0,8);
+
+    // lengan: bahu + tangan
+    ball(-15,2,6.5,6.5,'#ff8a90','#b3171f','#4a080c');
+    ball(15,0,6.5,6.5,'#ff8a90','#b3171f','#4a080c');
+    ball(14,-6,5,5,'#ffe0c0','#e8b98a','#9a6a40');
+    ball(-14,8,5,5,'#ffe0c0','#e8b98a','#9a6a40');
+
+    // leher + kepala
+    ctx.fillStyle='#b98a60'; ctx.fillRect(-4,-9,8,6);
+    ball(0,-15,11.5,12,'#fff0dc','#e8b98a','#8f5e36');
+    // mata + alis
+    for(const s of [-1,1]){
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(s*4.6,-13,3,2.3,0,0,6.283); ctx.fill();
+      ball(s*4.6,-13,1.7,1.7,'#6a4a30','#1a0f08','#000',false);
+      ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(s*4.6-1.2,-14,1,1);
+      ctx.fillStyle='#2a1a0c'; ctx.fillRect(s*4.6-3.2,-16.2,6.4,1.4);
+    }
+    ctx.strokeStyle='#8a4a30'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(0,-8.5,3,.25,Math.PI-.25); ctx.stroke();
+
+    // helm hijau baja 3D
+    const hg=ctx.createRadialGradient(-4,-27,1,0,-19,15); hg.addColorStop(0,'#a8cf72'); hg.addColorStop(.5,'#4e7a28'); hg.addColorStop(1,'#1c3010');
+    ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,-18,12.5,Math.PI,0); ctx.lineTo(14,-17); ctx.quadraticCurveTo(0,-14,-14,-17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-4,-26,4,1.6,-.5,0,6.283); ctx.fill();
+    ctx.fillStyle=lin(-12,0,12,0,['#6a0a10','#ff4048','#8a0a14']); ctx.fillRect(-12.5,-19.5,25,3);
     ctx.restore();
 
-    // label nama pemain di bawah karakter
+    // perisai: gelembung energi
+    if(player.shield>0){
+      const sg=ctx.createRadialGradient(x,y,18,x,y,40*PS/1.7); sg.addColorStop(0,'rgba(56,249,215,.02)'); sg.addColorStop(.85,'rgba(56,249,215,.22)'); sg.addColorStop(1,'rgba(180,255,245,.8)');
+      ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(x,y,40*PS/1.7,0,6.283); ctx.fill();
+    }
+    // kilatan moncong senapan
+    if(mouse.down){
+      const fx=x+14*PS, fy=y-46*PS, fr=ctx.createRadialGradient(fx,fy,1,fx,fy,16);
+      fr.addColorStop(0,'#fff'); fr.addColorStop(.35,'#ffd23f'); fr.addColorStop(1,'rgba(255,120,0,0)');
+      ctx.fillStyle=fr; ctx.beginPath(); ctx.arc(fx,fy,10+Math.random()*7,0,6.283); ctx.fill();
+    }
+
+    // label nama pemain
     ctx.save();
     ctx.font='bold 14px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const ny = Math.min(H-34, y+32*PS+14);
+    const ny = Math.min(H-34, y+36*PS+14);
     ctx.lineWidth=4; ctx.strokeStyle='rgba(4,6,20,.9)'; ctx.strokeText(playerName,x,ny);
     ctx.fillStyle='#38f9d7'; ctx.fillText(playerName,x,ny);
     ctx.restore();
@@ -409,18 +520,23 @@
       drawBoss();
       minions.forEach(drawMinion);
       for(const it of items){
-        const col = it.type==='pw'?'#ffd23f':it.type==='hp'?'#ff4d6d':'#38f9d7';
-        ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=16; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(it.x,it.y,14,0,6.3); ctx.fill(); ctx.shadowBlur=0;
+        const col = it.type==='pw'?['#fff3b0','#ffd23f','#8a5a00']:it.type==='hp'?['#ffc0cc','#ff4d6d','#6a0020']:['#d0fff6','#38f9d7','#08605a'];
+        ctx.save(); ctx.shadowColor=col[1]; ctx.shadowBlur=18; ball(it.x,it.y,15,15,col[0],col[1],col[2]); ctx.shadowBlur=0;
         ctx.fillStyle='#04112b'; ctx.font='bold 16px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillText(it.type==='pw'?'⚡':it.type==='hp'?'+':'S',it.x,it.y+1); ctx.restore();
       }
-      ctx.save(); ctx.shadowColor='#ffd23f'; ctx.shadowBlur=10; ctx.fillStyle='#fff6b0';
-      for(const b of bullets) ctx.fillRect(b.x-2,b.y-9,4,16); ctx.restore();
+      // peluru plasma pemain
+      ctx.save(); ctx.shadowColor='#ffd23f'; ctx.shadowBlur=14;
+      for(const b of bullets){ ctx.fillStyle=lin(0,b.y-10,0,b.y+8,['rgba(255,210,63,0)','#fff6b0','#fff']); ctx.fillRect(b.x-2.5,b.y-12,5,22); } ctx.restore();
+      // peluru musuh: kartu ATM 3D + orb
       for(const e of ebullets){
         ctx.save(); ctx.translate(e.x,e.y);
-        if(e.r>7){ ctx.rotate(e.ang+Math.PI/2); ctx.fillStyle='#ff4d6d'; ctx.shadowColor='#ff4d6d'; ctx.shadowBlur=12;
-          roundRect(-5,-8,10,16,2); ctx.fill(); ctx.fillStyle='#ffd23f'; ctx.fillRect(-5,-3,10,3); }
-        else { ctx.fillStyle='#ff9f1c'; ctx.shadowColor='#ff9f1c'; ctx.shadowBlur=12; ctx.beginPath(); ctx.arc(0,0,e.r,0,6.3); ctx.fill(); }
+        if(e.r>7){ ctx.rotate(e.ang+Math.PI/2); ctx.shadowColor='#ff4d6d'; ctx.shadowBlur=14;
+          ctx.fillStyle=lin(-6,-9,6,9,['#ff8aa0','#e0183f','#5a0010']); roundRect(-6,-10,12,20,2.5); ctx.fill(); ctx.shadowBlur=0;
+          ctx.fillStyle='#111'; ctx.fillRect(-6,-5,12,3);
+          ctx.fillStyle=lin(-3,3,3,8,['#fff3b0','#d9a21b','#8a5a00']); roundRect(-3.5,3,7,5.5,1); ctx.fill();
+          ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(-5.5,-9.5,3,19); }
+        else { ctx.shadowColor='#ff9f1c'; ctx.shadowBlur=14; ball(0,0,e.r,e.r,'#fff6d0','#ff9f1c','#8a2a00'); }
         ctx.restore();
       }
       drawPlayer();
