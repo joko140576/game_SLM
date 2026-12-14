@@ -152,7 +152,7 @@
     document.getElementById('end').classList.remove('hidden');
   }
 
-  // ---------- Helpers ----------
+    // ---------- Helpers ----------
   const rnd=(a,b)=>a+Math.random()*(b-a);
   function boom(x,y,color,n=18,sp=260){
     for(let i=0;i<n;i++){ const a=Math.random()*6.283, v=rnd(40,sp);
@@ -256,7 +256,7 @@
     if(player.hp<=0){ boom(player.x,player.y,'#fff',50,420); finish(false); }
   }
 
-  // ---------- Draw helpers (shading 3D) ----------
+    // ---------- Draw helpers (shading 3D) ----------
   function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
   function grad(g,stops){ stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s)); return g; }
   function lin(x0,y0,x1,y1,stops){ return grad(ctx.createLinearGradient(x0,y0,x1,y1),stops); }
@@ -379,7 +379,7 @@
     ctx.restore();
   }
 
-  // ---------- Drone ATM ----------
+    // ---------- Drone ATM ----------
   function drawMinion(m){
     ctx.save(); ctx.translate(m.x,m.y);
     // cahaya bawah
@@ -425,26 +425,26 @@
     ctx.fillStyle='#000'; ctx.fillRect(12.5,-45,3,3);
     ctx.fillStyle=lin(0,-12,0,2,['#3a3a44','#15151b']); roundRect(9,-14,11,12,2); ctx.fill();
 
-    // kaki + sepatu bot
+    // celana hijau keabu-abuan + sepatu bot
     for(const s of [-1,1]){
-      ctx.fillStyle=lin(s*6-5,0,s*6+5,0,['#1c2a10','#5c7a34','#1c2a10']); roundRect(s*6-5,20,10,12,3); ctx.fill();
+      ctx.fillStyle=lin(s*6-5,0,s*6+5,0,['#2b352f','#72877a','#2b352f']); roundRect(s*6-5,20,10,12,3); ctx.fill();
       ctx.fillStyle=lin(0,30,0,36,['#2a1a10','#0a0604']); roundRect(s*6-6,30,12,6,3); ctx.fill();
     }
 
-    // tubuh: rompi merah dengan volume
-    ctx.fillStyle=lin(-15,0,15,0,['#5a0a0f','#e0303a','#b3171f','#4a080c']); roundRect(-15,-6,30,28,8); ctx.fill();
-    ctx.strokeStyle='rgba(255,140,140,.4)'; ctx.lineWidth=1; ctx.stroke();
+    // tubuh: rompi hijau keabu-abuan dengan volume
+    ctx.fillStyle=lin(-15,0,15,0,['#2f3a34','#8a9e90','#677c6e','#26302b']); roundRect(-15,-6,30,28,8); ctx.fill();
+    ctx.strokeStyle='rgba(190,215,200,.4)'; ctx.lineWidth=1; ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.18)'; roundRect(-11,-4,10,12,4); ctx.fill();
     // sabuk + tali
     ctx.fillStyle=lin(0,16,0,21,['#4a3410','#1a1206']); ctx.fillRect(-15,17,30,5);
     ctx.fillStyle='#ffd23f'; ctx.fillRect(-3,17.5,6,4);
     ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(-12,-5,3,16); ctx.fillRect(9,-5,3,16);
     ctx.fillStyle='#fff'; ctx.font='900 12px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.lineWidth=2.5; ctx.strokeStyle='#3a0508'; ctx.strokeText('SSI',0,8); ctx.fillText('SSI',0,8);
+    ctx.lineWidth=2.5; ctx.strokeStyle='#1e2822'; ctx.strokeText('SSI',0,8); ctx.fillText('SSI',0,8);
 
     // lengan: bahu + tangan
-    ball(-15,2,6.5,6.5,'#ff8a90','#b3171f','#4a080c');
-    ball(15,0,6.5,6.5,'#ff8a90','#b3171f','#4a080c');
+    ball(-15,2,6.5,6.5,'#b4c6b9','#677c6e','#26302b');
+    ball(15,0,6.5,6.5,'#b4c6b9','#677c6e','#26302b');
     ball(14,-6,5,5,'#ffe0c0','#e8b98a','#9a6a40');
     ball(-14,8,5,5,'#ffe0c0','#e8b98a','#9a6a40');
 
