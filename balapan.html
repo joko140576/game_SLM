@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>[hidden]{display:none!important}body{margin:0}</style>
 <title>SSI Luxio Racing</title>
-<meta name="claude:search" content="Game balap mobil 3D arcade di jalan tol. Pemain mengendarai MPV hitam bertulisan SSI, pindah lajur kiri dan kanan untuk menyalip tujuh pembalap sejauh 5 km. Pilihan suasana siang, senja, dan malam.">
+<meta name="claude:search" content="Game balap mobil 3D arcade di jalan tol. Pemain mengendarai MPV hitam bertulisan SSI, pindah lajur kiri dan kanan untuk menyalip tujuh pembalap sejauh 5 km lewat tikungan, ramp, jalan layang, turunan, dan terowongan. Pilihan suasana siang, senja, dan malam.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;1,800;1,900&display=swap">
 <style>
 /* Layout: kanvas 3D penuh, HUD di empat sudut, tombol lajur di bawah. Satu tema gelap. */
@@ -29,6 +29,8 @@ canvas#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 #progress i.me{width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--red);border:2px solid #fff;box-sizing:border-box}
 #progress span{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000}
 #speedo{position:absolute;right:12px;bottom:104px;width:150px;height:150px}
+#map{position:absolute;left:16px;top:96px;width:130px;height:130px;border-radius:12px}
+#sign{position:absolute;left:50%;transform:translateX(-50%);top:58px;padding:7px 14px;white-space:nowrap;font-weight:700;font-size:13px;color:#111;background:#ffcb1f;border:2px solid #111;border-radius:6px}
 #lanes{position:absolute;left:50%;transform:translateX(-50%);bottom:30px;display:grid;grid-template-columns:repeat(4,30px);gap:5px;pointer-events:auto}
 #lanes button{height:44px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0;color:var(--dim);font:700 12px var(--font);transform:skewX(-10deg)}
 #lanes button.on{background:var(--red);border-color:#fff;color:#fff;box-shadow:0 0 16px var(--red)}
@@ -54,8 +56,8 @@ h1 b{color:var(--red)}
 .stats{display:grid;grid-template-columns:repeat(3,auto);gap:22px;justify-content:start;margin:18px 0}
 .stats .num{font-size:28px;display:block;margin-top:4px}
 #err{padding:30px}
-@media (max-width:620px){#progress{left:16px;right:16px;width:auto;transform:none;top:126px}#speedo{width:112px;height:112px;right:8px}.arrow{width:78px}}
-@media (max-height:480px){#speedo{bottom:96px;width:108px;height:108px}h1{font-size:44px}.card p{margin:8px 0;font-size:13px}}
+@media (max-width:620px){#progress{left:16px;right:16px;width:auto;transform:none;top:126px}#speedo{width:112px;height:112px;right:8px}#map{top:140px;width:92px;height:92px}#sign{top:150px;left:auto;right:16px;transform:none;font-size:11px;white-space:normal;max-width:150px}.arrow{width:78px}}
+@media (max-height:480px){#speedo{bottom:96px;width:108px;height:108px}#map{width:90px;height:90px}h1{font-size:44px}.card p{margin:8px 0;font-size:13px}}
 </style>
 
 </head>
@@ -73,6 +75,8 @@ h1 b{color:var(--red)}
       <button class="panel" id="bPause" aria-label="Jeda">❚❚</button>
     </div>
     <canvas id="speedo" width="300" height="300"></canvas>
+    <canvas id="map" class="panel" width="260" height="260" aria-label="Peta lintasan"></canvas>
+    <div id="sign" class="panel" hidden></div>
     <div id="lanes"><button data-l="0">1</button><button data-l="1">2</button><button data-l="2">3</button><button data-l="3">4</button></div>
     <button class="arrow panel" id="left" aria-label="Pindah lajur kiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M15 4 7 12l8 8"/></svg></button>
     <button class="arrow panel" id="right" aria-label="Pindah lajur kanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m9 4 8 8-8 8"/></svg></button>
@@ -82,7 +86,7 @@ h1 b{color:var(--red)}
   <div class="overlay" id="menu">
     <div class="card">
       <h1><b>SSI</b> Luxio<br>Racing</h1>
-      <p>Sprint 5 km di jalan tol melawan 7 pembalap. Pindah lajur dengan tombol panah, tombol ← → atau A D, atau geser layar. Ambil tabung biru untuk nitro.</p>
+      <p>Sprint 5 km melawan 7 pembalap: tikungan tajam, kelokan S, ramp jalan layang, turunan, bukit, dan terowongan. Pindah lajur dengan tombol panah, tombol ← → atau A D, atau geser layar. Ambil tabung biru untuk nitro.</p>
       <div class="lbl">Suasana</div>
       <div class="seg" id="mood">
         <button class="panel" data-m="siang" aria-pressed="false">Siang</button>
@@ -139,24 +143,71 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();
 const camera=new T.PerspectiveCamera(58,1,.3,2000);
 
-/* ---------- jalan melengkung dan menanjak (dibengkokkan di vertex shader) ---------- */
-const bend={value:new T.Vector2()};
+/* ---------- bentuk lintasan ----------
+   [panjang m, kelengkungan (+ kanan), kemiringan, tinggi jalan layang di akhir ruas, rambu] */
+const TRACK=[
+ [260,0,0,0],[320,1/430,0,0,'Tikungan kanan'],[120,0,0,0],
+ [260,0,.08,20,'Ramp naik • jalan layang'],[330,-1/360,0,20,'Tikungan kiri tajam'],[120,1/300,0,20,'Kelokan S'],[120,-1/300,0,20],
+ [260,0,-.09,0,'Turunan curam'],[150,1/260,0,0,'Kelokan S'],[150,-1/260,0,0],[140,1/300,0,0],
+ [160,0,-.05,0,'Terowongan'],[200,-1/650,0,0],[160,0,.05,0],
+ [300,1/240,0,0,'Tikungan kanan tajam'],
+ [170,0,.11,0,'Tanjakan bukit'],[170,0,-.11,0,'Turunan'],
+ [300,-1/300,.015,0,'Tikungan kiri'],
+ [220,0,.085,19,'Ramp naik • jalan layang'],[170,1/320,0,19,'Berkelok di ketinggian'],[170,-1/280,0,19],[170,1/320,0,19],
+ [230,0,-.085,0,'Turunan panjang'],[160,-1/240,0,0,'Kelokan S'],[160,1/240,0,0],[1100,0,0,0]];
+const STEP=2, S0=-100;
+const PX=[],PH=[],PE=[],PG=[],PK=[],PA=[];
+let TUNNEL=[0,0];
+(function(){
+  const k=[],g=[],e=[];let at=0,prevE=0;
+  for(let i=0;i<-S0/STEP;i++){k.push(0);g.push(0);e.push(0);}
+  TRACK.forEach(([len,c,gr,el,name])=>{
+    if(name==='Terowongan')TUNNEL=[at+10,at+510];
+    for(let i=0;i<len/STEP;i++){k.push(c);g.push(gr);e.push(prevE+(el-prevE)*(i+1)/(len/STEP));}
+    at+=len;prevE=el;});
+  const smooth=a=>a.map((_,i)=>{let t=0;for(let j=-18;j<=18;j++)t+=a[clamp(i+j,0,a.length-1)];return t/37;});
+  const K=smooth(k),G=smooth(g),E=smooth(e);
+  let x=0,h=0,a=0;
+  for(let i=0;i<K.length;i++){PK.push(K[i]);PG.push(G[i]);PE.push(E[i]);PA.push(a);PX.push(x);PH.push(h);
+    a+=K[i]*STEP;x+=a*STEP;h+=G[i]*STEP;}
+})();
+function at(A,s){const u=clamp((s-S0)/STEP,0,A.length-1.001),i=u|0;return A[i]+(A[i+1]-A[i])*(u-i);}
+/* posisi jalan relatif terhadap mobil: dibengkokkan di vertex shader */
+const NP=42, PGAP=16, PBACK=32, PITCH=.12;
+const path={value:Array.from({length:NP},()=>new T.Vector3())};
+let here={x:0,h:0,a:0,g:0};
+function offset(s0,d,out){
+  out.x=at(PX,s0+d)-here.x-here.a*d;
+  out.y=at(PH,s0+d)-here.h-here.g*PITCH*d;
+  out.z=at(PE,s0+d);return out;
+}
+function updatePath(s0){
+  here={x:at(PX,s0),h:at(PH,s0),a:at(PA,s0),g:at(PG,s0)};
+  path.value.forEach((v,i)=>offset(s0,i*PGAP-PBACK,v));
+}
 function bendable(m){
-  m.onBeforeCompile=s=>{
-    s.uniforms.uBend=bend;
-    s.vertexShader='uniform vec2 uBend;\n'+s.vertexShader.replace('#include <project_vertex>',
+  m.onBeforeCompile=sh=>{
+    sh.uniforms.uPath=path;
+    sh.vertexShader=`uniform vec3 uPath[${NP}];\n`+sh.vertexShader.replace('#include <project_vertex>',
     `vec4 mvPosition=vec4(transformed,1.0);
      #ifdef USE_INSTANCING
        mvPosition=instanceMatrix*mvPosition;
      #endif
      vec4 wp=modelMatrix*mvPosition;
-     float bd=max(0.0,-wp.z-8.0);
-     wp.x+=uBend.x*bd*bd; wp.y+=uBend.y*bd*bd;
+     float pu=clamp((${PBACK}.0-wp.z)/${PGAP}.0,0.0,${NP-1}.0-0.001);
+     int pi=int(pu);
+     vec3 po=mix(uPath[pi],uPath[pi+1],fract(pu));
+     wp.x+=po.x; wp.y+=po.y;
+     #ifdef SINK
+       wp.y-=po.z;
+     #endif
      mvPosition=viewMatrix*wp;
      gl_Position=projectionMatrix*mvPosition;`);
   };
   return m;
 }
+/* benda di permukaan tanah: ikut turun saat jalan naik ke jalan layang */
+function sunk(m){m.defines=Object.assign({},m.defines,{SINK:''});return m;}
 const std=o=>bendable(new T.MeshStandardMaterial(Object.assign({envMapIntensity:.55},o)));
 const basic=o=>bendable(new T.MeshBasicMaterial(o));
 
@@ -229,14 +280,16 @@ function strip(w,x,y,mat,shadow){const g=new T.PlaneGeometry(w,RLEN,2,300);g.rot
   const m=new T.Mesh(g,mat);m.position.set(x,y,-RLEN/2+60);m.receiveShadow=shadow!==false;m.frustumCulled=false;world.add(m);return m;}
 const roadMat=std({map:asphalt,roughness:.78,metalness:.05});
 strip(ROADW,0,0,roadMat);
-const grassMat=std({map:grass,roughness:1});
-strip(400,-208.9,-.06,grassMat);strip(400,208.9,-.06,grassMat);
+const grassMat=sunk(std({map:grass,roughness:1}));
+strip(900,0,-.14,grassMat);
 function longBox(w,h,x,y,mat){const g=new T.BoxGeometry(w,h,RLEN,1,1,300);const m=new T.Mesh(g,mat);m.position.set(x,y,-RLEN/2+60);m.frustumCulled=false;m.receiveShadow=true;world.add(m);return m;}
 const concMat=std({map:concrete,roughness:.9});
 const steel=std({color:0xb9c0c8,metalness:.85,roughness:.35});
 [-1,1].forEach(s=>{longBox(.5,.35,s*8.75,.17,concMat);longBox(.26,.75,s*8.78,.55,concMat);
   longBox(.08,.22,s*10.2,.78,steel);longBox(.06,.08,s*10.18,.56,steel);});
 
+const deckM=std({map:concrete,roughness:.95,color:0xc4c6c4});
+longBox(21.4,1.3,0,-.85,deckM);
 /* pola berulang: satu set instance yang digeser modulo periode */
 const loops=[];
 function loop(period,copies,list,geo,mat,cast){
@@ -252,6 +305,8 @@ loop(4,160,[{x:-10.3,y:.45,z:0},{x:10.3,y:.45,z:0}],new T.BoxGeometry(.1,.9,.1),
 // lampu jalan
 const poleM=std({color:0x6b737d,metalness:.7,roughness:.4}), lampM=basic({color:0xfff0c8});
 const sides=f=>[-1,1].map(f);
+loop(30,30,[{x:0,y:-10.5,z:0}],new T.BoxGeometry(4,19,2.4),deckM);
+loop(30,30,[{x:0,y:-2,z:0}],new T.BoxGeometry(19,1.2,2.8),deckM);
 loop(45,18,sides(s=>({x:s*9.6,y:4.5,z:s*3})),new T.CylinderGeometry(.09,.15,9,8),poleM,true);
 loop(45,18,sides(s=>({x:s*8.3,y:8.95,z:s*3})),new T.BoxGeometry(2.7,.11,.11),poleM);
 loop(45,18,sides(s=>({x:s*6.9,y:8.88,z:s*3})),new T.BoxGeometry(.8,.16,.34),lampM);
@@ -259,41 +314,42 @@ const poolM=basic({map:glow,color:0xffc46b,transparent:true,blending:T.AdditiveB
 const poolG=new T.PlaneGeometry(11,18,4,10);poolG.rotateX(-Math.PI/2);
 loop(45,18,sides(s=>({x:s*5,y:.03,z:s*3})),poolG,poolM);
 // pohon dan palem
-const trees=list(34,i=>{const s=i%2?1:-1;return{x:s*rand(13,34),z:rand(0,180),k:rand(.7,1.35),r:rand(0,6)};});
-const at=(y,sc)=>trees.map(t=>({x:t.x,y:y*t.k,z:t.z,ry:t.r,sx:t.k*(sc||1),sy:t.k,sz:t.k*(sc||1)}));
-loop(180,6,at(1.6),new T.CylinderGeometry(.18,.32,3.2,6),std({color:0x5a432c,roughness:1}),true);
-const leaf=c=>std({color:c,map:foliage,roughness:1,envMapIntensity:.3});
+const trees=list(34,i=>{const s=i%2?1:-1;return{x:s*rand(15.5,36),z:rand(0,180),k:rand(.7,1.35),r:rand(0,6)};});
+const tAt=(y,sc)=>trees.map(t=>({x:t.x,y:y*t.k,z:t.z,ry:t.r,sx:t.k*(sc||1),sy:t.k,sz:t.k*(sc||1)}));
+loop(180,6,tAt(1.6),new T.CylinderGeometry(.18,.32,3.2,6),sunk(std({color:0x5a432c,roughness:1})),true);
+const leaf=c=>sunk(std({color:c,map:foliage,roughness:1,envMapIntensity:.3}));
 const foliage=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#c4c4c4';g.fillRect(0,0,w,h);noise(g,w,h,1300,['#777','#fff','#999','#e4e4e4'],5);},[4,3]);
 function crown(r){const g=new T.IcosahedronGeometry(r,3),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=1+.16*Math.sin(a*7/r+c*3/r)*Math.sin(b*8/r)+.09*Math.sin((a+b+c)*13/r);p.setXYZ(i,a*k,b*k*.92,c*k);}
   g.computeVertexNormals();return g;}
-loop(180,6,at(4),crown(2),leaf(0x2f6130),true);
+loop(180,6,tAt(4),crown(2),leaf(0x2f6130),true);
 loop(180,6,trees.map(t=>({x:t.x+.9*t.k,y:5*t.k,z:t.z+.5,sx:t.k,sy:t.k,sz:t.k,ry:t.r})),crown(1.35),leaf(0x44803a));
-loop(30,24,[{x:-11.6,y:.4,z:0},{x:11.6,y:.4,z:8},{x:-12,y:.3,z:15},{x:12,y:.3,z:22}],crown(.8),leaf(0x3d6e2c));
+loop(30,24,[{x:-12.6,y:.4,z:0},{x:12.6,y:.4,z:8},{x:-13,y:.3,z:15},{x:13,y:.3,z:22}],crown(.8),leaf(0x3d6e2c));
 // gedung kota
 const facMats=[facade('#4a5568','#1e2a3d',.28),facade('#8d8578','#2b3440',.2),facade('#2f3b4c','#33516b',.35)]
-  .map(t=>std({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0,roughness:.55,metalness:.25}));
+  .map(t=>sunk(std({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0,roughness:.55,metalness:.25})));
 facMats.forEach((m,k)=>loop(420,3,list(14,i=>{const s=i%2?1:-1,h=rand(16,62);
   return{x:s*rand(48,150),y:h/2,z:(i*30+k*11)%420,sx:rand(10,20),sy:h,sz:rand(10,20)};}),new T.BoxGeometry(1,1,1),m));
 // billboard
 function signBoard(x,y,z,w,h,tex,group){const m=new T.Mesh(new T.PlaneGeometry(w,h,6,1),basic({map:tex}));m.position.set(x,y,z);m.frustumCulled=false;group.add(m);return m;}
 const moving=[]; // objek tunggal yang didaur ulang
-function recycled(period,offset){const g=new T.Group();world.add(g);moving.push({g,period,offset});return g;}
+function recycled(period,offset,road){const g=new T.Group();world.add(g);moving.push({g,period,offset,road});return g;}
+const postM=sunk(std({color:0x6b737d,metalness:.7,roughness:.4}));
 [['SSI RACING TEAM','#c8102e',120],['SSI • SELALU TERDEPAN','#0d2b5c',450],['SSI MOTORSPORT','#111418',780]].forEach(([t,bg,off],i)=>{
   const g=recycled(1000,off),s=i%2?1:-1;
-  signBoard(s*15,7,0,10,3.8,textTex(t,{bg,border:'#fff',w:768,h:288,size:110}),g);
-  [-3,3].forEach(o=>{const p=new T.Mesh(new T.CylinderGeometry(.2,.2,5.2,8),poleM);p.position.set(s*15+o,2.6,-.2);g.add(p);});
+  sunk(signBoard(s*15,7,0,10,3.8,textTex(t,{bg,border:'#fff',w:768,h:288,size:110}),g).material);
+  [-3,3].forEach(o=>{const p=new T.Mesh(new T.CylinderGeometry(.2,.2,5.2,8),postM);p.position.set(s*15+o,2.6,-.2);g.add(p);});
 });
 // rambu gantry dan jembatan layang
 function box(w,h,d,mat,x,y,z,g){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.frustumCulled=false;if(g)g.add(m);return m;}
 [['BANDUNG  ↑  42',100],['TOL SSI  •  JAKARTA ↑',600]].forEach(([t,off])=>{
-  const g=recycled(900,off);
+  const g=recycled(900,off,'gantry');
   [-10.8,10.8].forEach(x=>box(.35,8,.35,poleM,x,4,0,g));
   box(22,.3,.3,poleM,0,8,0,g);box(22,.2,.2,poleM,0,7,0,g);
   const tx=textTex(t,{bg:'#0a6b3d',border:'#fff',w:768,h:200,size:96});
   signBoard(-3.9,7.3,.3,7.2,2,tx,g);signBoard(3.9,7.3,.3,7.2,2,textTex('REST AREA  2 km',{bg:'#0d4a96',border:'#fff',w:768,h:200,size:88}),g);
 });
-[350,850].forEach(off=>{const g=recycled(1000,off);
+[350,850].forEach(off=>{const g=recycled(1000,off,'bridge');
   const deck=new T.Mesh(new T.BoxGeometry(70,1.5,9,40,1,1),concMat);deck.position.set(0,9.6,0);deck.castShadow=true;deck.frustumCulled=false;g.add(deck);
   [-13,13].forEach(x=>box(2,9,3,concMat,x,4.4,0,g));
   [-4.4,4.4].forEach(z=>box(70,.9,.3,concMat,0,10.8,z,g));
@@ -301,8 +357,9 @@ function box(w,h,d,mat,x,y,z,g){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
 });
 // gunung di kejauhan
 const mtMat=new T.MeshBasicMaterial({color:0x223344,fog:false});
+const mountains=new T.Group();scene.add(mountains);
 [[-620,260,230],[-330,150,120],[420,300,270],[700,220,170],[120,200,95]].forEach(([x,r,h])=>{
-  const m=new T.Mesh(new T.ConeGeometry(r,h,24,1),mtMat);m.position.set(x,h/2-20,-1150);m.renderOrder=-5;scene.add(m);});
+  [-1800,0,1800].forEach(o=>{const m=new T.Mesh(new T.ConeGeometry(r,h,24,1),mtMat);m.position.set(x+o,h/2-45,-1150);m.renderOrder=-5;mountains.add(m);});});
 // garis start dan finish
 const checker=canvasTex(128,32,(g)=>{for(let x=0;x<16;x++)for(let y=0;y<4;y++){g.fillStyle=(x+y)%2?'#111':'#fff';g.fillRect(x*8,y*8,8,8);}});
 function gate(label){const g=new T.Group();
@@ -311,6 +368,32 @@ function gate(label){const g=new T.Group();
   signBoard(0,7.6,0,19.8,1.9,textTex(label,{bg:'#0b0d12',border:'#e8192c',w:1280,h:124,size:96}),g);
   world.add(g);return g;}
 const startGate=gate('★  SSI GRAND PRIX  •  START  ★'), finishGate=gate('★  FINISH  •  SSI  ★');
+
+// terowongan
+const tunnel=new T.Group();world.add(tunnel);
+(function(){
+  const L=TUNNEL[1]-TUNNEL[0];
+  const wallM=std({color:0x9a9488,map:concrete,roughness:.85,emissive:0x2a2218});
+  const roofM=std({color:0x4a4a48,roughness:.95,emissive:0x0c0a08});
+  const lightM=basic({color:0xffd89a}), lineM=basic({color:0xff7a1a});
+  const seg=(w,h,x,y,m)=>{const b=box(w,h,L,m,x,y,-L/2,tunnel);b.geometry.dispose();b.geometry=new T.BoxGeometry(w,h,L,1,1,200);return b;};
+  [-1,1].forEach(s=>{seg(.8,10.4,s*11.2,5,wallM);seg(.1,.25,s*10.75,2.2,lineM);seg(.5,.12,s*5.5,9.75,lightM);});
+  seg(23.2,.8,0,10.2,roofM);
+  for(let z=6;z<L;z+=12)box(22,.5,.8,roofM,0,9.6,-z,tunnel);
+  [0,-L].forEach(z=>{box(36,6,1.6,deckM,0,13.4,z,tunnel);[-1,1].forEach(s=>box(7,10.6,1.6,deckM,s*14.8,5.2,z,tunnel));});
+  signBoard(0,12.6,.9,15,2.2,textTex('TEROWONGAN SSI',{bg:'#0d2b5c',border:'#fff',w:1024,h:150,size:100}),tunnel);
+})();
+// papan panah di sisi luar tikungan
+const chevrons=[];
+(function(){
+  const tex=dir=>canvasTex(128,128,g=>{g.fillStyle='#111';g.fillRect(0,0,128,128);g.fillStyle='#ffd21a';g.beginPath();
+    const P=[[24,14],[66,14],[110,64],[66,114],[24,114],[68,64]];P.forEach((p,i)=>g[i?'lineTo':'moveTo'](dir>0?p[0]:128-p[0],p[1]));g.fill();});
+  const mats={'1':basic({map:tex(1)}),'-1':basic({map:tex(-1)})}, geo=new T.PlaneGeometry(1.5,1.5);
+  let at0=0;TRACK.forEach(([len,c])=>{
+    if(Math.abs(c)>=1/440)for(let z=20;z<len-10;z+=22){const dir=Math.sign(c);
+      const m=new T.Mesh(geo,mats[dir]);m.position.set(-dir*9.7,1.9,0);m.frustumCulled=false;world.add(m);chevrons.push({m,s:at0+z});}
+    at0+=len;});
+})();
 
 /* ---------- mobil ---------- */
 const phys=o=>bendable(new T.MeshPhysicalMaterial(o));
@@ -433,7 +516,7 @@ const MOODS={
   senja:{top:0x1b2259,mid:0x8a4a84,hor:0xff9452,sun:0xffb35c,dir:[.22,.14,-.96],cloud:0xd9708a,star:.15,sunI:1.6,hemi:.65,hemiG:0x3a2a30,fog:0xb8705f,mt:0x3d2a4c,exp:1.05,win:.35,pool:.35,head:1.2},
   malam:{top:0x02040c,mid:0x0a1330,hor:0x1d2c52,sun:0x9fb8ff,dir:[-.3,.45,-.84],cloud:0x1a2444,star:1,sunI:.45,hemi:.35,hemiG:0x10141c,fog:0x0d1530,mt:0x070b18,exp:1.15,win:.9,pool:.75,head:3}
 };
-let pm=new T.PMREMGenerator(renderer), envRT=null, mood='senja';
+let pm=new T.PMREMGenerator(renderer), envRT=null, mood='senja', base={sun:1,hemi:.6,head:0};
 // salinan langit untuk peta pantulan: warnanya harus di-encode sesuai target PMREM
 const envSky=skyMat.clone();envSky.uniforms=skyU;
 envSky.fragmentShader=skyMat.fragmentShader.replace('gl_FragColor=vec4(c,1.);','gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n');
@@ -441,6 +524,7 @@ function setMood(name){
   mood=name;const m=MOODS[name];
   skyU.top.value.setHex(m.top);skyU.mid.value.setHex(m.mid);skyU.hor.value.setHex(m.hor);skyU.sunC.value.setHex(m.sun);skyU.cloud.value.setHex(m.cloud);
   skyU.sunD.value.set(...m.dir).normalize();skyU.star.value=m.star;
+  base={sun:m.sunI,hemi:m.hemi,head:m.head};
   sun.color.setHex(m.sun);sun.intensity=m.sunI;sun.position.set(m.dir[0]*50+8,Math.max(m.dir[1],.45)*50,14);
   hemi.color.setHex(m.hor);hemi.groundColor.setHex(m.hemiG);hemi.intensity=m.hemi;
   scene.fog.color.setHex(m.fog);mtMat.color.setHex(m.mt);renderer.toneMappingExposure=m.exp;
@@ -517,7 +601,8 @@ function update(dt){
     if(count<=.6){state='race';toast('GO!','#35d6ff',.9);beep(880,.5,'square',.14);}
   }
   const racing=state==='race'||state==='finish';
-  const max=state==='finish'?22:boost>0?66:50;
+  const slope=at(PG,dist);
+  const max=(state==='finish'?22:boost>0?66:50)*(1-slope*1.1);
   if(racing){
     speed+=clamp(max-speed,-28*dt,(boost>0?34:speed<30?15:8)*dt);
     dist+=speed*dt;
@@ -529,7 +614,7 @@ function update(dt){
   if(racing){
     rivals.forEach(r=>{
       // penyeimbang: lawan yang jauh tertinggal mengejar, yang jauh di depan sedikit melambat
-      const gap=r.d-dist;let v=r.base*(gap<-60?1.13:gap>260?.9:1);
+      const gap=r.d-dist;let v=r.base*(gap<-60?1.13:gap>260?.9:1)*(1-at(PG,r.d)*1.1);
       let front=null;traffic.concat(rivals).forEach(o=>{if(o!==r&&o.lane===r.lane&&o.d>r.d&&o.d-r.d<30&&(!front||o.d<front.d))front=o;});
       if(!front&&lane===r.lane&&dist>r.d&&dist-r.d<18)front={v:speed,d:dist};
       r.think-=dt;
@@ -573,6 +658,35 @@ function update(dt){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show');}
 }
 
+/* ---------- peta mini dan rambu ---------- */
+const mapC=$('map').getContext('2d');
+const mapPts=(function(){
+  const p=[];let x=0,y=0;
+  for(let s=0;s<=FINISH;s+=20){p.push([x,y]);const a=at(PA,s)*.75;x+=Math.sin(a)*20;y-=Math.cos(a)*20;}
+  const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),mx=Math.min(...xs),my=Math.min(...ys),w=Math.max(...xs)-mx,h=Math.max(...ys)-my,k=220/Math.max(w,h);
+  return p.map(q=>[(q[0]-mx)*k+(260-w*k)/2,(q[1]-my)*k+(260-h*k)/2]);
+})();
+function drawMap(){
+  const g=mapC,pt=s=>mapPts[clamp(Math.round(s/20),0,mapPts.length-1)];
+  g.clearRect(0,0,260,260);g.lineJoin=g.lineCap='round';
+  const line=(a,b,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let i=a;i<=b;i++)g[i>a?'lineTo':'moveTo'](...mapPts[i]);g.stroke();};
+  const end=mapPts.length-1;line(0,end,'#000',14);line(0,end,'#8b95a6',8);line(0,clamp(Math.round(dist/20),0,end),'#e8192c',8);
+  line(Math.round(TUNNEL[0]/20),Math.round(TUNNEL[1]/20),'rgba(255,170,60,.9)',4);
+  const dot=(q,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();};
+  dot(mapPts[end],9,'#ffb524');rivals.forEach(r=>dot(pt(r.d),5,'#fff'));
+  dot(pt(dist),11,'#fff');dot(pt(dist),7,'#e8192c');
+}
+const signs=[];
+(function(){let a=0;TRACK.forEach(([len,c,gr,el,name])=>{if(name){
+  const icon=/kanan/.test(name)?'↱':/kiri/.test(name)?'↰':/S$|Berkelok/.test(name)?'∿':/Turunan/.test(name)?'↘':/Terowongan/.test(name)?'∩':'↗';
+  signs.push({s:a,name:icon+'  '+name});}a+=len;});})();
+let signText='';
+function roadSign(){
+  const n=signs.find(q=>q.s>dist-50&&q.s-dist<170);
+  const t=n?n.name+(n.s-dist>10?'  '+Math.round((n.s-dist)/10)*10+' m':''):'';
+  if(t!==signText){signText=t;$('sign').textContent=t;$('sign').hidden=!t;}
+}
+
 /* ---------- gambar ---------- */
 const spd=$('speedo').getContext('2d');
 function gauge(){
@@ -586,25 +700,30 @@ function gauge(){
   g.fillStyle=boost>0?'#35d6ff':'#ffb524';g.fillText(boost>0?'NITRO':'GIGI '+(kmh<5?'N':Math.min(6,1+Math.floor(kmh/38))),150,256);
 }
 let wheelA=0;
+const tmp=new T.Vector3();
 function render(dt){
   clock+=dt;
-  // bentuk lintasan: tikungan dan tanjakan bergantian, lurus di start
-  const ease=clamp((dist-60)/200,0,1);
-  bend.value.set((Math.sin(dist/310)*.55+Math.sin(dist/137)*.2)*.00085*ease,Math.sin(dist/230+1)*.00012*ease);
+  updatePath(dist);
+  const curve=at(PK,dist+25);
   asphalt.offset.y=(dist/TILE)%1;grass.offset.y=(dist/10)%1;concrete.offset.x=-(dist/4)%1;
   loops.forEach(l=>l.o.position.z=dist%l.period);
-  moving.forEach(m=>{const rel=((m.offset-dist)%m.period+m.period)%m.period;m.g.position.z=-(rel>m.period-40?rel-m.period:rel);});
+  moving.forEach(m=>{let rel=((m.offset-dist)%m.period+m.period)%m.period;if(rel>m.period-40)rel-=m.period;m.g.position.z=-rel;
+    const s=dist+rel;m.g.visible=!(m.road&&s>TUNNEL[0]-30&&s<TUNNEL[1]+30)&&!(m.road==='bridge'&&at(PE,s)>.5);});
+  tunnel.position.z=dist-TUNNEL[0];tunnel.visible=TUNNEL[0]-dist<640&&TUNNEL[1]-dist>-40;
+  chevrons.forEach(c=>{const rel=c.s-dist;c.m.visible=rel>-20&&rel<420;c.m.position.z=-rel;});
+  const dark=clamp((dist-TUNNEL[0]+12)/30,0,1)*clamp((TUNNEL[1]-dist+12)/30,0,1);
+  sun.intensity=base.sun*(1-dark*.85);hemi.intensity=base.hemi*(1-dark*.3);head.intensity=Math.max(base.head,dark*2.5);
   startGate.position.z=dist-7;startGate.visible=dist<60;
   finishGate.position.z=-(FINISH-dist);finishGate.visible=FINISH-dist<600;
   wheelA-=speed*dt/.37;
   const place=c=>{c.spin.forEach(w=>w.rotation.x=wheelA);};
   hero.g.position.x=x;const lat=LANES[lane]-x;
-  hero.g.rotation.y=-lat*.045;hero.body.rotation.z=lat*.022;
+  hero.g.rotation.y=-lat*.045-curve*14;hero.body.rotation.z=lat*.022+curve*11*Math.min(1,speed/40);
   hero.body.position.y=Math.sin(clock*31)*.006*Math.min(1,speed/20);
   hero.g.visible=!(hurt>0&&Math.floor(hurt*12)%2);place(hero);
   rivals.concat(traffic).forEach(o=>{const rel=o.d-dist;o.g.visible=rel>-25&&rel<600;o.g.position.set(o.x,0,-rel);o.g.rotation.y=-(LANES[o.lane]-o.x)*.035;place(o);});
   canisters.forEach(c=>{const rel=c.d-dist;c.g.visible=rel>-10&&rel<450;
-    const bd=Math.max(0,rel-8);c.g.position.set(LANES[c.lane]+bend.value.x*bd*bd,1+Math.sin(clock*4)*.15+bend.value.y*bd*bd,-rel);c.g.rotation.y=clock*3;});
+    offset(dist,rel,tmp);c.g.position.set(LANES[c.lane]+tmp.x,1+Math.sin(clock*4)*.15+tmp.y,-rel);c.g.rotation.y=clock*3;});
   head.position.x=head.target.position.x=x;
 
   const asp=camera.aspect,tall=asp<.8;
@@ -614,17 +733,23 @@ function render(dt){
   }else{
     const near=camMode===1;
     camera.position.set(x*.72,near?2.9:tall?5.4:4.1,near?6.6:tall?11:9.2);
-    camera.lookAt(x*.55+bend.value.x*900,1.1+bend.value.y*500,near?-11:-13);
+    offset(dist,34,tmp);
+    camera.position.x-=tmp.x*.35;
+    const up=at(PE,dist)/20;camera.position.y+=up*3.2;
+    camera.lookAt(x*.55+tmp.x*.55,1.1+tmp.y*.45-up*1.6,near?-11:-13);
+    camera.rotateZ(-curve*9);
     camera.fov=(tall?70:58)+(boost>0?9:0)+speed*.08;
   }
   if(shake>0){camera.position.x+=rand(-.25,.25)*shake;camera.position.y+=rand(-.18,.18)*shake;}
   camera.updateProjectionMatrix();sky.position.copy(camera.position);
+  // cakrawala berputar mengikuti arah jalan
+  sky.rotation.y=here.a*.6;mountains.position.x=(((-here.a*420)%1800)+2700)%1800-900;
   $('nos').style.opacity=boost>0&&state==='race'?1:0;
   if(state!=='menu'){
     $('posv').textContent=finishPos||pos;$('time').textContent=fmt(time);
     $('km').textContent=(Math.min(dist,FINISH)/1000).toFixed(2)+' / 5.0 km';
     rivals.concat(hero).forEach((c,i)=>dots[i].style.left=clamp((c===hero?dist:c.d)/FINISH,0,1)*100+'%');
-    gauge();
+    gauge();drawMap();roadSign();
   }
   renderer.render(scene,camera);
 }
