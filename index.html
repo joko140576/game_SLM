@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, dan tebak gambar.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, dan selamatkan mobil Custody.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -69,10 +69,11 @@ main{padding-block:44px 28px}
 .art.tts{background:radial-gradient(circle at 50% 55%,#f5a623,#b3560f)}
 .art.tembak{background:radial-gradient(circle at 50% 55%,#e0465a,#7a1228)}
 .art.tebak{background:radial-gradient(circle at 50% 55%,#18a7c9,#0a4f7a)}
+.art.custody{background:radial-gradient(circle at 50% 55%,#e8504a,#3a1450)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
-.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}
+.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}.tag.j{background:#ff9d5c}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -98,7 +99,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai jadi ninja. Sembilan game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai jadi ninja. Sepuluh game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -387,6 +388,46 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Silahkan Pilih Jawaban yang Benar</h2>
         <p>Amati gambarnya, lalu pilih jawaban yang paling tepat. Seberapa jeli matamu?</p>
         <a class="btn" href="https://ssi-hcc.vercel.app/game/index.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art custody">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon mobil SSI Custody dilindungi rudal dari atap gedung dari mobil penjahat">
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="-4" y="-4" width="50" height="34" fill="#2a3a63"/>
+            <g fill="#ffc933" stroke-width="0"><rect x="8" y="6" width="9" height="8"/><rect x="24" y="6" width="9" height="8"/><rect x="8" y="18" width="9" height="8"/></g>
+          </g>
+          <rect x="0" y="109" width="160" height="31" fill="#3b4458"/>
+          <rect x="0" y="107" width="160" height="4" fill="#fff"/>
+          <g fill="#fff"><rect x="8" y="133" width="22" height="4" rx="2"/><rect x="62" y="133" width="22" height="4" rx="2"/><rect x="116" y="133" width="22" height="4" rx="2"/></g>
+          <ellipse cx="46" cy="98" rx="50" ry="34" fill="none" stroke="#2fd1a0" stroke-width="3" stroke-dasharray="6 6"/>
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M18 98 24 76H66L78 98Z" fill="#1c1c28"/>
+            <rect x="10" y="98" width="72" height="20" rx="6" fill="#1c1c28"/>
+            <path d="M26 82H61L70 95H22Z" fill="#bfe3ff" stroke-width="3"/>
+            <circle cx="28" cy="120" r="8" fill="#10244d"/><circle cx="64" cy="120" r="8" fill="#10244d"/>
+            <path d="M100 98 112 80H138L148 98Z" fill="#a3163a"/>
+            <rect x="98" y="98" width="56" height="20" rx="6" fill="#a3163a"/>
+            <circle cx="112" cy="120" r="8" fill="#10244d"/><circle cx="142" cy="120" r="8" fill="#10244d"/>
+            <g transform="translate(86 58) rotate(39)">
+              <path d="M-22 -4-30 -10-16 -4Z M-22 4-30 10-16 4Z" fill="#ff5a36"/>
+              <path d="M-22 -3-40 0-22 3Z" fill="#ffc933" stroke-width="2.500"/>
+              <rect x="-22" y="-4" width="34" height="8" rx="4" fill="#fff"/>
+              <path d="M12 -4 25 0 12 4Z" fill="#ff5a36"/>
+            </g>
+            <path d="M150 80 138.200 84.200 143.600 95.600 132.200 90.200 128 102 123.800 90.200 112.400 95.600 117.800 84.200 106 80 117.800 75.800 112.400 64.400 123.800 69.800 128 58 132.200 69.800 143.600 64.400 138.200 75.800Z" fill="#ffc933"/>
+          </g>
+          <circle cx="128" cy="80" r="7" fill="#ff5a36"/>
+          <g fill="#fff"><circle cx="28" cy="120" r="3.500"/><circle cx="64" cy="120" r="3.500"/></g>
+          <text x="46" y="113" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="13" fill="#ff2d4d">SSI</text>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag j">Aksi Tembak</span>
+        <h2>Selamatkan Mobil Custody</h2>
+        <p>Dari atas gedung, tembakkan RPG ke mobil penjahat dan lindungi mobil SSI sampai tujuan sebelum terbakar.</p>
+        <a class="btn" href="custody.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
