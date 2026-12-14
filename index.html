@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, dan selamatkan mobil Custody.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, selamatkan mobil Custody, balapan, dan Rush Night Cars.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -70,10 +70,12 @@ main{padding-block:44px 28px}
 .art.tembak{background:radial-gradient(circle at 50% 55%,#e0465a,#7a1228)}
 .art.tebak{background:radial-gradient(circle at 50% 55%,#18a7c9,#0a4f7a)}
 .art.custody{background:radial-gradient(circle at 50% 55%,#e8504a,#3a1450)}
+.art.balapan{background:radial-gradient(circle at 50% 55%,#5fc45a,#17602f)}
+.art.night{background:radial-gradient(circle at 50% 55%,#2c3a8c,#0a0f2e)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
-.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}.tag.j{background:#ff9d5c}
+.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}.tag.j{background:#ff9d5c}.tag.k{background:#7fe7ff}.tag.l{background:#d7a8ff}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -99,7 +101,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai jadi ninja. Sepuluh game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai ngebut di balapan malam. Dua belas game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -428,6 +430,70 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Selamatkan Mobil Custody</h2>
         <p>Dari atas gedung, tembakkan RPG ke mobil penjahat dan lindungi mobil SSI sampai tujuan sebelum terbakar.</p>
         <a class="btn" href="custody.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art balapan">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon dua mobil balap dan bendera finis">
+          <rect x="10" y="0" width="80" height="140" fill="#3b4458"/>
+          <rect x="7" y="0" width="6" height="140" fill="#fff"/><rect x="87" y="0" width="6" height="140" fill="#fff"/>
+          <g fill="#fff"><rect x="48" y="6" width="4" height="20" rx="2"/><rect x="48" y="46" width="4" height="20" rx="2"/><rect x="48" y="86" width="4" height="20" rx="2"/><rect x="48" y="122" width="4" height="18" rx="2"/></g>
+          <g transform="translate(30 88) rotate(0) scale(0.62) translate(-32 -56)">
+            <g fill="#10244d"><rect x="1" y="16" width="8" height="20" rx="3"/><rect x="55" y="16" width="8" height="20" rx="3"/><rect x="1" y="72" width="8" height="20" rx="3"/><rect x="55" y="72" width="8" height="20" rx="3"/></g>
+            <path d="M16 6H48Q58 6 58 20V92Q58 106 48 106H16Q6 106 6 92V20Q6 6 16 6Z" fill="#ff5a36" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M14 33H50L46 50H18Z" fill="#bfe3ff" stroke="#10244d" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="14" y="52" width="36" height="24" rx="7" fill="#fff" stroke="#10244d" stroke-width="3"/>
+            <rect x="16" y="80" width="32" height="12" rx="4" fill="#bfe3ff" stroke="#10244d" stroke-width="3"/>
+          </g>
+          <g transform="translate(70 56) rotate(0) scale(0.62) translate(-32 -56)">
+            <g fill="#10244d"><rect x="1" y="16" width="8" height="20" rx="3"/><rect x="55" y="16" width="8" height="20" rx="3"/><rect x="1" y="72" width="8" height="20" rx="3"/><rect x="55" y="72" width="8" height="20" rx="3"/></g>
+            <path d="M16 6H48Q58 6 58 20V92Q58 106 48 106H16Q6 106 6 92V20Q6 6 16 6Z" fill="#ffc933" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M14 33H50L46 50H18Z" fill="#bfe3ff" stroke="#10244d" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="14" y="52" width="36" height="24" rx="7" fill="#fff" stroke="#10244d" stroke-width="3"/>
+            <rect x="16" y="80" width="32" height="12" rx="4" fill="#bfe3ff" stroke="#10244d" stroke-width="3"/>
+          </g>
+          <path d="M94 12V132" stroke="#10244d" stroke-width="5" stroke-linecap="round"/>
+          <rect x="96" y="14" width="45" height="27" fill="#fff"/>
+          <g fill="#10244d"><rect x="96" y="14" width="9" height="9"/><rect x="96" y="32" width="9" height="9"/><rect x="105" y="23" width="9" height="9"/><rect x="114" y="14" width="9" height="9"/><rect x="114" y="32" width="9" height="9"/><rect x="123" y="23" width="9" height="9"/><rect x="132" y="14" width="9" height="9"/><rect x="132" y="32" width="9" height="9"/></g>
+          <rect x="96" y="14" width="45" height="27" fill="none" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M126 70l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z" transform="translate(2 -4) scale(.98)" fill="#ffc933" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+          <text x="126" y="103" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="18" fill="#10244d">1</text>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag k">Balapan</span>
+        <h2>Balapan</h2>
+        <p>Injak gas, salip lawan-lawanmu, dan jadilah yang pertama sampai garis finis!</p>
+        <a class="btn" href="balapan.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art night">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon mobil melaju malam hari dengan lampu menyala di bawah bulan">
+          <path d="M126 10a18 18 0 1 0 20 27 15 15 0 0 1-20-27Z" fill="#fff3b0"/>
+          <g fill="#fff"><circle cx="14" cy="16" r="2"/><circle cx="34" cy="38" r="1.600"/><circle cx="118" cy="58" r="1.600"/><circle cx="148" cy="66" r="2"/><circle cx="12" cy="66" r="1.600"/></g>
+          <path d="M62 56H98L134 140H26Z" fill="#3b4458" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+          <g fill="#fff"><path d="M79 62h2l1 9h-4z"/><path d="M77 120h6l1 18h-8z"/></g>
+          <path d="M66 62 44 4H76L74 62ZM94 62 116 4H84L86 62Z" fill="#fff3b0" opacity=".35"/>
+          <g transform="translate(80 88) rotate(0) scale(0.72) translate(-32 -56)">
+            <g fill="#10244d"><rect x="1" y="16" width="8" height="20" rx="3"/><rect x="55" y="16" width="8" height="20" rx="3"/><rect x="1" y="72" width="8" height="20" rx="3"/><rect x="55" y="72" width="8" height="20" rx="3"/></g>
+            <path d="M16 6H48Q58 6 58 20V92Q58 106 48 106H16Q6 106 6 92V20Q6 6 16 6Z" fill="#7c4dff" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M14 33H50L46 50H18Z" fill="#bfe3ff" stroke="#10244d" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="14" y="52" width="36" height="24" rx="7" fill="#fff" stroke="#10244d" stroke-width="3"/>
+            <rect x="16" y="80" width="32" height="12" rx="4" fill="#bfe3ff" stroke="#10244d" stroke-width="3"/>
+          </g>
+          <g fill="#fff3b0" stroke="#10244d" stroke-width="2"><circle cx="68" cy="57" r="4"/><circle cx="92" cy="57" r="4"/></g>
+          <g fill="#ff2d4d"><rect x="63" y="122" width="9" height="5" rx="2"/><rect x="88" y="122" width="9" height="5" rx="2"/></g>
+          <g stroke="#7fe7ff" stroke-width="3.500" stroke-linecap="round" fill="none"><path d="M40 84 30 108M26 76 14 104M120 84l10 24M134 76l12 28"/></g>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag l">Balap Malam</span>
+        <h2>Rush Night Cars</h2>
+        <p>Ngebut menembus jalanan malam. Hindari kendaraan lain dan buktikan refleksmu!</p>
+        <a class="btn" href="car-night.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
