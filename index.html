@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, dan tembak pelaku fraud.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, dan tebak gambar.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -68,10 +68,11 @@ main{padding-block:44px 28px}
 .art.ninja{background:radial-gradient(circle at 50% 55%,#b8325f,#4a1038)}
 .art.tts{background:radial-gradient(circle at 50% 55%,#f5a623,#b3560f)}
 .art.tembak{background:radial-gradient(circle at 50% 55%,#e0465a,#7a1228)}
+.art.tebak{background:radial-gradient(circle at 50% 55%,#18a7c9,#0a4f7a)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
-.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}
+.tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -97,7 +98,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, sampai jadi ninja. Delapan game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai jadi ninja. Sembilan game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -360,6 +361,32 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Tembak Pelaku Fraud</h2>
         <p>Kenali dan bidik pelaku fraud! Uji kecepatan, ketelitian, dan refleksmu dalam misi memberantas kecurangan.</p>
         <a class="btn" href="pencuri.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art tebak">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon tebak gambar dengan tiga pilihan jawaban">
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="30" y="6" width="100" height="80" rx="10" fill="#fff"/>
+            <rect x="39" y="15" width="82" height="62" rx="5" fill="#bfe3ff" stroke-width="3"/>
+            <circle cx="102" cy="32" r="9" fill="#ffc933" stroke-width="3"/>
+            <path d="M40 76 66 42 84 64 96 52 120 76Z" fill="#2fd1a0" stroke-width="3"/>
+            <rect x="10" y="100" width="42" height="34" rx="9" fill="#fff"/>
+            <rect x="59" y="96" width="42" height="34" rx="9" fill="#ffc933"/>
+            <rect x="108" y="100" width="42" height="34" rx="9" fill="#fff"/>
+            <path d="M69 113l8 8 15-16" fill="none" stroke-width="6"/>
+          </g>
+          <g font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="20" fill="#10244d" text-anchor="middle">
+            <text x="31" y="124">A</text><text x="129" y="124">C</text>
+          </g>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag i">Tebak Gambar</span>
+        <h2>Silahkan Pilih Jawaban yang Benar</h2>
+        <p>Amati gambarnya, lalu pilih jawaban yang paling tepat. Seberapa jeli matamu?</p>
+        <a class="btn" href="https://ssi-hcc.vercel.app/game/index.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
