@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, selamatkan mobil Custody, balapan, dan Rush Night Cars.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, selamatkan mobil Custody, balapan, Rush Night Cars, dan pertempuran udara Air Fighter.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -72,10 +72,12 @@ main{padding-block:44px 28px}
 .art.custody{background:radial-gradient(circle at 50% 55%,#e8504a,#3a1450)}
 .art.balapan{background:radial-gradient(circle at 50% 55%,#5fc45a,#17602f)}
 .art.night{background:radial-gradient(circle at 50% 55%,#2c3a8c,#0a0f2e)}
+.art.air{background:radial-gradient(circle at 50% 55%,#ffa94d,#5b2a86)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
 .tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}.tag.j{background:#ff9d5c}.tag.k{background:#7fe7ff}.tag.l{background:#d7a8ff}
+.tag.m{background:#e0e7f0}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -101,7 +103,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai ngebut di balapan malam. Dua belas game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai ngebut di balapan malam. Tiga belas game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -494,6 +496,41 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Rush Night Cars</h2>
         <p>Ngebut menembus jalanan malam. Hindari kendaraan lain dan buktikan refleksmu!</p>
         <a class="btn" href="car-night.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art air">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon jet tempur SSI menembak pesawat musuh di antara awan">
+          <g fill="#fff" opacity=".85">
+            <ellipse cx="26" cy="104" rx="24" ry="9"/><ellipse cx="44" cy="98" rx="16" ry="9"/>
+            <ellipse cx="136" cy="62" rx="22" ry="8"/><ellipse cx="120" cy="57" rx="14" ry="8"/>
+          </g>
+          <!-- pesawat musuh -->
+          <g transform="translate(122 30) rotate(180) scale(.36) translate(-80 -70)" stroke="#10244d" stroke-width="10" stroke-linejoin="round">
+            <path d="M80 40 146 96V106L84 90 80 96 76 90 14 106V96Z" fill="#7c4dff"/>
+            <path d="M80 10Q90 30 90 60V120Q80 132 70 120V60Q70 30 80 10Z" fill="#5a35d6"/>
+          </g>
+          <!-- peluru -->
+          <g stroke="#ffc933" stroke-width="4" stroke-linecap="round"><path d="M72 68V52M88 68V52M72 40V30M88 40V30"/></g>
+          <!-- jet SSI -->
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 6)">
+            <path d="M80 44 146 100V110L84 94 80 100 76 94 14 110V100Z" fill="#e6ecfa"/>
+            <path d="M80 104 108 126V132L84 124 76 124 52 132V126Z" fill="#cdd6e8"/>
+            <rect x="32" y="102" width="8" height="16" rx="3" fill="#ffc933"/>
+            <rect x="120" y="102" width="8" height="16" rx="3" fill="#ffc933"/>
+            <path d="M80 14Q90 34 90 62V122Q80 134 70 122V62Q70 34 80 14Z" fill="#ff5a36"/>
+            <ellipse cx="80" cy="52" rx="5.500" ry="11" fill="#bfe3ff" stroke-width="3"/>
+          </g>
+          <text x="80" y="102" text-anchor="middle" font-family="Baloo 2,Trebuchet MS,sans-serif" font-weight="800" font-size="11" fill="#fff" transform="rotate(-90 80 102) translate(0 3)">SSI</text>
+          <g stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".8"><path d="M30 20l8 8M38 20l-8 8"/><path d="M142 114l7 7M149 114l-7 7"/></g>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag m">Air Combat</span>
+        <h2>Air Fighter</h2>
+        <p>Terbangkan jet tempur SSI, tembak pesawat musuh, dan kuasai langit sampai misi selesai!</p>
+        <a class="btn" href="air_fighter.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
