@@ -7,7 +7,7 @@
 </head>
 <body>
 <title>Penjaga PT SSI</title>
-<meta name="claude:search" content="Game tembak 3D berbahasa Indonesia: jagoan berseragam SSI dengan AK47 menjaga gedung PT SSI. Tembak maling pembawa karung uang, jangan tembak pegawai. Pemain mengisi nama, NPP, dan COU; ada timer, status WIN atau KALAH, skor, dan papan peringkat.">
+<meta name="claude:search" content="Game tembak 3D berbahasa Indonesia dengan halaman pembuka Welcome to SSI Game tentang Employee Wellbeing through Gamification, hadiah Rp100.000 dan peraturan bermain. Jagoan berseragam SSI dengan AK47 menjaga gedung PT SSI, menembak maling pembawa karung uang. Pemain mengisi nama, NPP, dan COU; ada timer, status WIN atau KALAH, skor,.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -83,16 +83,28 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #reg input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
 #regErr{color:var(--red);font-weight:600}
 #timer{font:700 18px var(--disp);letter-spacing:.1em;font-variant-numeric:tabular-nums;margin-top:2px}
-#boardWrap h2{font:800 22px var(--disp);letter-spacing:.08em;margin:22px 0 6px;color:var(--gold)}
-#board{width:100%;border-collapse:collapse;font-size:13px}
-#board th{font:600 11px var(--disp);letter-spacing:.14em;color:var(--dim);text-align:left;padding:4px;border-bottom:1px solid var(--line)}
-#board td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
-#board td.n{font:800 18px var(--disp)}
-#board tr.me{background:rgba(240,184,74,.16)}
-.st-win{color:var(--green);font-weight:700}.st-kalah{color:var(--red);font-weight:700}
 #menu.win .card{border-top-color:var(--green);border-top-width:8px}
 #menu.win h1{color:var(--green)}
 #menu.win #mtext{color:var(--text);font-size:18px;font-weight:600}
+/* halaman pembuka */
+#intro{position:absolute;inset:0;z-index:5;display:flex;overflow:auto;-webkit-overflow-scrolling:touch;padding-block:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:linear-gradient(180deg,rgba(8,12,15,.9),rgba(8,12,15,.7))}
+#intro .wrap{margin:auto;width:min(820px,100%);display:grid;gap:14px}
+#intro .box{padding:28px 32px;border-radius:6px}
+#intro .hero{border-top:3px solid var(--red)}
+#intro .kicker{font:700 14px var(--disp);letter-spacing:.22em;color:var(--gold)}
+#intro h1{margin:6px 0 0;font:800 68px/.95 var(--disp);letter-spacing:.01em;text-wrap:balance}
+#intro h1 em{font-style:normal;color:var(--red)}
+#intro h2{margin:22px 0 0;font:800 26px/1.05 var(--disp);letter-spacing:.06em;color:var(--gold)}
+#intro p{margin:10px 0 0;color:#d6dadb;line-height:1.6;font-size:16px}
+#intro p b{color:var(--gold);font-weight:700}
+#intro .rt{margin:0 0 4px;font:800 28px var(--disp);letter-spacing:.08em;color:var(--gold)}
+#intro ol{margin:12px 0 0;padding:0;list-style:none;counter-reset:r}
+#intro li{counter-increment:r;display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);line-height:1.5;color:#e4e6e4;font-size:16px}
+#intro li:last-child{border-bottom:0}
+#intro li::before{content:counter(r);flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font:800 18px/30px var(--disp);text-align:center}
+#intro li b{color:var(--gold)}
+#go{width:100%;background:var(--red);border-color:var(--red);font-size:26px;padding:16px;letter-spacing:.12em}
+@media (max-width:560px){#intro .box{padding:20px 18px}#intro h1{font-size:46px}#intro p,#intro li{font-size:15px}}
 @media (max-width:560px){#miss span{display:none}.stat{padding:4px 10px 6px}.stat b{font-size:26px}#tally{font-size:19px;gap:10px}.card h1{font-size:44px}#banner{font-size:44px}button{padding:10px 11px}#rounds,.long,#bSound .long{display:none}}
 </style>
 
@@ -120,7 +132,31 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
       <circle cx="22" cy="22" r="12" opacity=".85"/><path d="M22 2v12M22 30v12M2 22h12M30 22h12"/><circle cx="22" cy="22" r="2" fill="#e0342c" stroke="none"/>
     </svg>
   </div>
-  <div id="menu">
+  <div id="intro">
+    <div class="wrap">
+      <div class="box panel hero">
+        <div class="kicker">PT SSI · EMPLOYEE WELLBEING</div>
+        <h1>Welcome to <em>SSI</em> Game</h1>
+        <h2>Employee Wellbeing through Gamification</h2>
+        <p>Membangun kebahagiaan, kesehatan mental, motivasi, dan kebersamaan pegawai melalui aktivitas permainan yang menyenangkan. Melalui permainan yang ringan, edukatif, dan menghibur, pegawai diberikan kesempatan untuk sejenak melepaskan rutinitas pekerjaan, mengasah kemampuan berpikir, serta menikmati pengalaman positif di tempat kerja.</p>
+        <p>Sebagai bentuk apresiasi dan motivasi, perusahaan menyediakan hadiah sebesar <b>Rp100.000</b> bagi pegawai yang berhasil memenangkan permainan, dengan tetap mengedepankan sportivitas, partisipasi, dan kesenangan bersama.</p>
+      </div>
+      <div class="box panel">
+        <h2 class="rt">PERATURAN BERMAIN</h2>
+        <ol>
+          <li><span>Klik tombol <b>Mulai</b>.</span></li>
+          <li><span>Isi <b>Nama</b>, <b>NPP</b>, dan <b>COU</b>.</span></li>
+          <li><span>Mainkan game action hanya sampai <b>3 level</b>.</span></li>
+          <li><span>Semua data pemain akan tersimpan. Pemain dengan skor tertinggi akan diambil dan diundi kembali, sehingga hanya ada <b>tiga pegawai</b> yang mendapatkan hadiah.</span></li>
+          <li><span>Pegawai hanya diberi kesempatan bermain <b>sekali</b>. Jika bermain kembali, yang diambil tetap timestamp yang pertama.</span></li>
+          <li><span>Akan lebih baik jika game ini dimainkan di <b>komputer desktop/laptop</b>.</span></li>
+          <li><span>Para pemenang akan diumumkan di <b>Informasi Sikar</b>.</span></li>
+        </ol>
+      </div>
+      <button id="go">LET'S GO TO THE GAME</button>
+    </div>
+  </div>
+  <div id="menu" style="display:none">
     <div class="card panel">
       <h1 id="mtitle">PENJAGA<br>PT <em>SSI</em></h1>
       <p id="mtext">Maling membawa kabur uang kantor lewat pintu keluar. Hentikan sebelum mereka melewati tepi layar.</p>
@@ -139,7 +175,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
       </div>
       <button id="start">MULAI JAGA</button>
       <p id="best">Arahkan lalu klik atau ketuk untuk menembak. Tahan untuk rentetan. Geser jagoan dengan A / D, tombol panah, atau tombol ◀ ▶. Tiap 5 maling tertembak, level naik.</p>
-      <div id="boardWrap"><h2>PERINGKAT</h2><table id="board"></table></div>
     </div>
   </div>
 </div>
@@ -150,11 +185,14 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 "use strict";
 const $=id=>document.getElementById(id);
 const stage=$("stage");
-if(!window.THREE){$("menu").innerHTML='<div class="card panel" id="fail">Mesin 3D gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';return;}
+/* halaman pembuka -> menu pendaftaran */
+function showMenu(){$("intro").style.display="none";$("menu").style.display="flex";}
+$("go").onclick=showMenu;
+if(!window.THREE){showMenu();$("menu").innerHTML='<div class="card panel" id="fail">Mesin 3D gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';return;}
 const T=THREE;
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});}
-catch(e){$("menu").innerHTML='<div class="card panel" id="fail">Perangkat ini tidak mendukung WebGL, jadi game 3D tidak bisa dijalankan. Coba browser lain.</div>';return;}
+catch(e){showMenu();$("menu").innerHTML='<div class="card panel" id="fail">Perangkat ini tidak mendukung WebGL, jadi game 3D tidak bisa dijalankan. Coba browser lain.</div>';return;}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.outputEncoding=T.sRGBEncoding;
 renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -451,7 +489,7 @@ let innocent=0,overT=0,alertT=0,heroMax=8,stride=0;
 
 /* ===== PENDAFTARAN, TIMER, PERINGKAT ===== */
 const API_URL="https://script.google.com/macros/s/AKfycbyMRkhyKk4qSRvXpoMfJXb4_x8qaeIFlhTw7csg-WLzaXqfXiuvoVnD_hy3MgYp-y9Q_w/exec";   // <- ganti dengan URL /exec dari Google Apps Script
-const WIN_LEVEL=6;                            // menang saat naik ke level 6 (25 maling tertembak)
+const WIN_LEVEL=4;                            // menang saat naik ke level 4 (selesai 3 level = 15 maling tertembak)
 let player=null,runId="",playT=0,endKind="KALAH";
 const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+(s%60).toFixed(1).padStart(4,"0");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -467,27 +505,11 @@ function newRun(){
 }
 function finish(status){
   endKind=status;const p=player||{};
-  send({action:"finish",id:runId,nama:p.nama,npp:p.npp,cou:p.cou,status,skor:score,level,benar:got,lolos:lost,salah:innocent,durasi:Math.round(playT*10)/10})
-    .then(()=>setTimeout(loadBoard,900));
-}
-async function loadBoard(){
-  const t=$("board");
-  if(!apiReady()){t.innerHTML="<tr><td>Peringkat aktif setelah URL Google Script dipasang.</td></tr>";return;}
-  try{const r=await fetch(API_URL+"?action=board");const d=await r.json();renderBoard(d.rows||[]);}
-  catch(e){t.innerHTML="<tr><td>Peringkat belum bisa dimuat.</td></tr>";}
-}
-function renderBoard(rows){
-  const me=player?String(player.npp).toUpperCase():"";
-  if(!rows.length){$("board").innerHTML="<tr><td>Belum ada pemain yang menyelesaikan permainan.</td></tr>";return;}
-  $("board").innerHTML="<tr><th>#</th><th>PEMAIN</th><th>STATUS</th><th>SKOR</th><th>WAKTU</th></tr>"+rows.map(r=>
-    `<tr class="${String(r.npp).toUpperCase()===me?"me":""}"><td class="n">${r.rank}</td>`+
-    `<td>${esc(r.nama)}<br><small style="color:var(--dim)">${esc(r.npp)} · ${esc(r.cou)}</small></td>`+
-    `<td class="st-${r.status==="WIN"?"win":"kalah"}">${esc(r.status)}</td><td>${+r.skor||0}</td><td>${fmt(+r.durasi||0)}</td></tr>`).join("");
+  send({action:"finish",id:runId,nama:p.nama,npp:p.npp,cou:p.cou,status,skor:score,level,benar:got,lolos:lost,salah:innocent,durasi:Math.round(playT*10)/10});
 }
 function win(){state="over";overT=1.2;idle();$("banner").style.opacity=0;bannerT=0;saveBest();sfx.level();finish("WIN");}
 try{player=JSON.parse(localStorage.getItem("ssiPlayer"));}catch(e){}
 if(player){$("fName").value=player.nama||"";$("fNpp").value=player.npp||"";$("fCou").value=player.cou||"";}
-loadBoard();
 
 for(let i=0;i<FAIL_AT;i++)$("miss").appendChild(document.createElement("i"));
 try{best=+localStorage.getItem("ssiBest")||0;}catch(e){}
