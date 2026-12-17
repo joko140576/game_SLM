@@ -27,8 +27,27 @@ h1{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(36px,8vw,72px);li
 .btn.alt{background:linear-gradient(#8d9670,#59623f);box-shadow:0 5px 0 #2e331f;color:#fff}
 .hide{display:none!important}
 </style>
-<div id="menu" class="screen"><div class="card">
-  <div class="tag">MISI RAHASIA</div>
+<style>
+#reg input{display:block;width:100%;margin:6px 0 14px;padding:12px;font:16px inherit;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,200,120,.4);border-radius:6px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#reg input:focus{outline:2px solid #ffb347}
+#reg form{max-width:360px;margin:18px auto 0;text-align:left;font-size:13px;color:#ffb347;letter-spacing:.1em}
+#reg button{width:100%;margin:6px 0}
+#regErr{color:#ff7a5c;min-height:18px}
+#who,#saveStat{font-size:13px}
+</style>
+<div id="reg" class="screen"><div class="card">
+  <div class="tag">DAFTAR PERSONEL</div>
+  <h1>OPERASI<br>BENDERA SSI</h1>
+  <form id="regForm" novalidate>
+    <label for="fNama">NAMA</label><input id="fNama" maxlength="60" autocomplete="name">
+    <label for="fNpp">NPP</label><input id="fNpp" maxlength="20" autocomplete="off">
+    <label for="fCou">COU</label><input id="fCou" maxlength="40" autocomplete="off">
+    <div id="regErr"></div>
+    <button class="btn" type="submit">MASUK MARKAS</button>
+  </form>
+</div></div>
+<div id="menu" class="screen hide"><div class="card">
+  <div class="tag">MISI RAHASIA</div><p id="who"></p>
   <h1>OPERASI<br>BENDERA SSI</h1>
   <p>Kamu pegawai SSI, bersenjata AK47. Menyusup dari hutan, rebut pos jaga, sisir seluruh markas, lumpuhkan komandan, lalu kibarkan bendera SSI.</p>
   <div class="keys">
@@ -41,9 +60,10 @@ h1{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(36px,8vw,72px);li
   <button class="btn" data-mode="1">PRAJURIT</button>
   <button class="btn alt" data-mode="0">SANTAI</button>
   <button class="btn alt" data-mode="2">RAMBO</button>
+  <p><button class="btn alt" id="swap">GANTI PEMAIN</button></p>
 </div></div>
 <div id="pause" class="screen hide"><div class="card"><h1>JEDA</h1><button class="btn" id="resume">LANJUTKAN</button><button class="btn alt" id="quit">MENU UTAMA</button></div></div>
-<div id="end" class="screen hide"><div class="card"><div class="tag" id="endTag"></div><h1 id="endTitle"></h1><p id="endText"></p><div class="keys" id="stats"></div><button class="btn" id="retry">ULANGI DARI CHECKPOINT</button><button class="btn alt" id="again">MENU UTAMA</button></div></div>
+<div id="end" class="screen hide"><div class="card"><div class="tag" id="endTag"></div><h1 id="endTitle"></h1><p id="endText"></p><div class="keys" id="stats"></div><p id="saveStat"></p><button class="btn" id="retry">ULANGI DARI CHECKPOINT</button><button class="btn alt" id="again">MENU UTAMA</button></div></div>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -98,6 +118,9 @@ h1{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(36px,8vw,72px);li
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+/* ====== GANTI DENGAN URL /exec DARI GOOGLE APPS SCRIPT ====== */
+const GAS_URL="PASTE_URL_EXEC_DI_SINI";
+/* ============================================================ */
 if(!window.THREE){$('menu').innerHTML='<div class="card"><h1>GAGAL MEMUAT</h1><p>Mesin 3D (three.js) tidak bisa dimuat. Periksa koneksi internet lalu muat ulang.</p></div>';throw new Error('no three')}
 const isTouch=matchMedia('(pointer:coarse)').matches;
 const rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -426,7 +449,7 @@ function updateEnemy(e,dt){const r=e.r;
 
 /* ---------- INPUT ---------- */
 const keys={};let firing=false,acting=false,locked=false,joy={x:0,y:0};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
  if(state==='play'){if(e.code==='KeyR')reload();if(e.code==='KeyG')throwGrenade()}
  if(e.code==='KeyP'||e.code==='Escape')togglePause()});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -449,16 +472,45 @@ tz.addEventListener('pointerup',endP);tz.addEventListener('pointercancel',endP);
 function hb(id,down,up){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);down()});for(const n of ['pointerup','pointercancel'])b.addEventListener(n,()=>up&&up())}
 hb('bFire',()=>firing=true,()=>firing=false);hb('bE',()=>acting=true,()=>acting=false);hb('bR',reload);hb('bG',throwGrenade);
 
+/* ---------- DATABASE (Google Sheets via GAS) ---------- */
+const dbReady=/^https:\/\/script\.google\.com\/.+\/exec$/.test(GAS_URL);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let user=null,session='',pending=store.get('ssiAntrian')||{},sending=false;
+const saveMsg=t=>$('saveStat').textContent=t;
+function newSession(){session=Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function saveData(status){
+ if(!user)return;
+ if(!dbReady){saveMsg('Database belum dihubungkan (URL exec belum diisi).');return}
+ pending[session]={id:session,nama:user.nama,npp:user.npp,cou:user.cou,tingkat:['SANTAI','PRAJURIT','RAMBO'][mode],status,musuh:kills,durasi:Math.round(time),akurasi:shots?Math.round(hits/shots*100):0};
+ store.set('ssiAntrian',pending);flush()}
+async function flush(){
+ if(sending||!dbReady)return;sending=true;saveMsg('Menyimpan data…');
+ try{let id;while((id=Object.keys(pending)[0])){const rec=pending[id];
+   const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(rec)});
+   const out=await res.json();if(!out.ok)throw new Error(out.error);
+   if(pending[id]===rec){delete pending[id];store.set('ssiAntrian',pending)}}
+  saveMsg('✔ Data tersimpan di Google Sheets.')}
+ catch(e){saveMsg('⚠ Data belum terkirim. Akan dicoba lagi otomatis.')}
+ sending=false}
+setInterval(()=>{if(Object.keys(pending).length)flush()},15000);
+function showUser(){$('who').textContent=`Personel: ${user.nama} · NPP ${user.npp} · COU ${user.cou}`;show('reg',0);show('menu',1)}
+$('regForm').onsubmit=e=>{e.preventDefault();
+ const u={nama:$('fNama').value.trim(),npp:$('fNpp').value.trim(),cou:$('fCou').value.trim()};
+ if(!u.nama||!u.npp||!u.cou){$('regErr').textContent='Nama, NPP, dan COU wajib diisi.';return}
+ $('regErr').textContent='';user=u;document.activeElement.blur();showUser()};
+$('swap').onclick=()=>{user=null;$('regForm').reset();show('menu',0);show('reg',1)};
+flush();
+
 /* ---------- ALUR ---------- */
 const show=(id,v)=>$(id).classList.toggle('hide',!v);
 function play(){state='play';show('menu',0);show('pause',0);show('end',0);show('hud',1);show('touch',isTouch);initAudio();if(!isTouch)lock();clock.getDelta()}
-function start(m){mode=m;reset(false);play();toast('TEMBUS POS PENJAGAAN DI UTARA',3200)}
+function start(m){mode=m;reset(false);newSession();saveData('MULAI');play();toast('TEMBUS POS PENJAGAAN DI UTARA',3200)}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(+b.dataset.mode));
 function togglePause(){if(state==='play'){state='pause';show('pause',1);firing=false;if(document.pointerLockElement)document.exitPointerLock()}else if(state==='pause')play()}
 $('pbtn').onclick=togglePause;$('resume').onclick=play;
 const toMenu=()=>{state='menu';show('menu',1);show('pause',0);show('end',0);show('hud',0);show('touch',0)};
-$('quit').onclick=toMenu;$('again').onclick=toMenu;$('retry').onclick=()=>{reset(true);play()};
-function finish(win){state=win?'won':'over';firing=false;if(document.pointerLockElement)document.exitPointerLock();show('end',1);show('hud',0);show('touch',0);show('retry',!win);
+$('quit').onclick=()=>{saveData('KELUAR');toMenu()};$('again').onclick=toMenu;$('retry').onclick=()=>{reset(true);saveData('ULANG');play()};
+function finish(win){state=win?'won':'over';saveData(win?'MENANG':'GUGUR');firing=false;if(document.pointerLockElement)document.exitPointerLock();show('end',1);show('hud',0);show('touch',0);show('retry',!win);
  $('endTag').textContent=win?'MISI BERHASIL':'MISI GAGAL';$('endTitle').textContent=win?'BENDERA SSI BERKIBAR!':'KAMU TUMBANG';
  $('endText').textContent=win?'Pegawai SSI menang! Markas musuh resmi direbut.':'Isi tenaga, lalu coba lagi. Berlindung di balik peti dan karung pasir.';
  $('stats').innerHTML=`<div><b>${kills}</b>Musuh tumbang</div><div><b>${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}</b>Waktu</div><div><b>${shots?Math.round(hits/shots*100):0}%</b>Akurasi</div>`;
