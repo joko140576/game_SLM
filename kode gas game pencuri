@@ -1,0 +1,201 @@
+/**
+ * Penjaga PT SSI — backend Google Apps Script (versi final)
+ * Pasang di: Google Sheets > Ekstensi > Apps Script
+ *
+ * Sheet "Permainan" dibuat otomatis dengan kolom:
+ * ID | Waktu Mulai | Waktu Selesai | Nama | NPP | COU | Status | Skor | Level |
+ * Maling Tertembak | Maling Lolos | Salah Tembak | Durasi (detik)
+ *
+ * Status: BERMAIN (sedang/terputus), WIN, KALAH
+ *
+ * Aturan: setiap NPP hanya punya SATU kesempatan. Percobaan pertama
+ * (timestamp pertama) yang dicatat; percobaan berikutnya diabaikan.
+ */
+
+const SHEET_NAME = "Permainan";
+const UNDIAN_SHEET = "Kandidat Undian";
+const TOP_N = 10;        // jumlah baris peringkat untuk ?action=board
+const TOP_UNDIAN = 10;   // jumlah kandidat undian (pemain WIN dengan skor tertinggi)
+const HEADERS = [
+  "ID", "Waktu Mulai", "Waktu Selesai", "Nama", "NPP", "COU", "Status",
+  "Skor", "Level", "Maling Tertembak", "Maling Lolos", "Salah Tembak", "Durasi (detik)"
+];
+
+/** Jalankan sekali dari editor untuk membuat sheet dan memberi izin. */
+function setup() {
+  getSheet_();
+}
+
+function getSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) sh = ss.insertSheet(SHEET_NAME);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length)
+      .setFontWeight("bold").setBackground("#1f2a30").setFontColor("#ffffff");
+    sh.getRange("B:C").setNumberFormat("dd/MM/yyyy HH:mm:ss");
+    sh.getRange("D:F").setNumberFormat("@"); // teks, agar NPP "00123" tidak berubah
+    sh.setColumnWidths(1, HEADERS.length, 130);
+  }
+  return sh;
+}
+
+/** Cegah rumus tersisip (=, +, -, @) dan batasi panjang. */
+function clean_(v) {
+  let s = String(v == null ? "" : v).trim().slice(0, 40);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+/** Kunci pembanding NPP: tanpa spasi tepi, huruf besar. */
+function key_(v) {
+  return clean_(v).toUpperCase();
+}
+function num_(v) {
+  const n = Number(v);
+  return isFinite(n) ? n : 0;
+}
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function findRow_(sh, id) {
+  const last = sh.getLastRow();
+  if (last < 2) return 0;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (String(ids[i][0]) === id) return i + 2;
+  }
+  return 0;
+}
+/** Cari baris pertama milik NPP tertentu (0 jika belum pernah bermain). */
+function findRowByNpp_(sh, npp) {
+  const k = key_(npp);
+  if (!k) return 0;
+  const last = sh.getLastRow();
+  if (last < 2) return 0;
+  const col = sh.getRange(2, 5, last - 1, 1).getValues(); // kolom E = NPP
+  for (let i = 0; i < col.length; i++) {
+    if (String(col[i][0]).trim().toUpperCase() === k) return i + 2;
+  }
+  return 0;
+}
+
+/** Menerima data dari game: action = "start" atau "finish". */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const d = JSON.parse((e.postData && e.postData.contents) || "{}");
+    const id = String(d.id || "").slice(0, 40);
+    if (!id) return out_({ ok: false, error: "id kosong" });
+    if (!key_(d.npp)) return out_({ ok: false, error: "npp kosong" });
+
+    const sh = getSheet_();
+    const now = new Date(); // stempel waktu dari server
+
+    if (d.action === "start") {
+      // Satu NPP = satu kesempatan. Jika NPP sudah ada, abaikan (timestamp pertama dipertahankan).
+      if (!findRowByNpp_(sh, d.npp) && !findRow_(sh, id)) {
+        sh.appendRow([id, now, "", clean_(d.nama), clean_(d.npp), clean_(d.cou), "BERMAIN", 0, 1, 0, 0, 0, 0]);
+      }
+    } else if (d.action === "finish") {
+      const status = d.status === "WIN" ? "WIN" : "KALAH";
+      const row = findRow_(sh, id); // hanya ID dari percobaan pertama yang punya baris
+      if (row && sh.getRange(row, 7).getValue() === "BERMAIN") { // hanya sekali selesai
+        sh.getRange(row, 3).setValue(now);
+        sh.getRange(row, 7, 1, 7).setValues([[
+          status, num_(d.skor), num_(d.level) || 1, num_(d.benar),
+          num_(d.lolos), num_(d.salah), num_(d.durasi)
+        ]]);
+      }
+    }
+    return out_({ ok: true });
+  } catch (err) {
+    return out_({ ok: false, error: String(err) });
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+/**
+ * GET ?action=check&npp=XXXX -> { played: true/false }  (dipakai game sebelum mulai)
+ * GET ?action=board          -> peringkat (opsional, tidak ditampilkan di game)
+ */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const action = p.action || "board";
+  if (action === "check") {
+    return out_({ ok: true, played: !!findRowByNpp_(getSheet_(), p.npp) });
+  }
+  if (action === "board") {
+    return out_({ ok: true, rows: leaderboard_() });
+  }
+  return out_({ ok: false });
+}
+
+/**
+ * Peringkat: satu hasil per NPP.
+ * Urutan: WIN di atas KALAH, lalu skor tertinggi, lalu waktu tercepat.
+ * Baris berstatus BERMAIN tidak dihitung.
+ */
+function leaderboard_() {
+  const sh = getSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const data = sh.getRange(2, 1, n, HEADERS.length).getValues();
+  const best = {};
+  data.forEach(function (r) {
+    const status = r[6];
+    if (status !== "WIN" && status !== "KALAH") return;
+    const item = {
+      nama: r[3], npp: String(r[4]), cou: String(r[5]), status: status,
+      skor: Number(r[7]) || 0, level: Number(r[8]) || 1, durasi: Number(r[12]) || 0
+    };
+    const key = item.npp.toUpperCase();
+    if (!best[key] || better_(item, best[key])) best[key] = item;
+  });
+  return Object.keys(best).map(function (k) { return best[k]; })
+    .sort(function (a, b) { return better_(a, b) ? -1 : (better_(b, a) ? 1 : 0); })
+    .slice(0, TOP_N)
+    .map(function (x, i) { return Object.assign({ rank: i + 1 }, x); });
+}
+
+function better_(a, b) {
+  if (a.status !== b.status) return a.status === "WIN";
+  if (a.skor !== b.skor) return a.skor > b.skor;
+  return a.durasi < b.durasi;
+}
+
+/**
+ * Untuk undian: jalankan manual dari editor (pilih fungsi kandidatUndian > Run).
+ * Membuat sheet "Kandidat Undian" berisi pemain berstatus WIN dengan skor tertinggi
+ * (sebanyak TOP_UNDIAN). Skor sama diurutkan dari durasi tercepat, lalu waktu mulai paling awal.
+ */
+function kandidatUndian() {
+  const sh = getSheet_();
+  const n = sh.getLastRow() - 1;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let out = ss.getSheetByName(UNDIAN_SHEET);
+  if (!out) out = ss.insertSheet(UNDIAN_SHEET);
+  out.clear();
+  out.appendRow(["Peringkat", "Nama", "NPP", "COU", "Skor", "Durasi (detik)", "Waktu Mulai"]);
+  out.getRange("B:D").setNumberFormat("@");
+  out.getRange(1, 1, 1, 7).setFontWeight("bold");
+  if (n < 1) return;
+
+  const rows = sh.getRange(2, 1, n, HEADERS.length).getValues()
+    .filter(function (r) { return r[6] === "WIN"; })
+    .sort(function (a, b) {
+      return (Number(b[7]) - Number(a[7])) ||
+             (Number(a[12]) - Number(b[12])) ||
+             (new Date(a[1]) - new Date(b[1]));
+    })
+    .slice(0, TOP_UNDIAN);
+
+  rows.forEach(function (r, i) {
+    out.appendRow([i + 1, r[3], String(r[4]), String(r[5]), r[7], r[12], r[1]]);
+  });
+  out.getRange(2, 7, Math.max(rows.length, 1), 1).setNumberFormat("dd/MM/yyyy HH:mm:ss");
+}
