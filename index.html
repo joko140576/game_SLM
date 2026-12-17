@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSI Games</title>
-<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, selamatkan mobil Custody, balapan, Rush Night Cars, dan pertempuran udara Air Fighter.">
+<meta name="description" content="Arena game SSI: lawan monster fraud, antar mobil pengisian, bertarung, hadapi zombie, simulasi ATM, teka-teki silang, jadi ninja, tembak pelaku fraud, tebak gambar, selamatkan mobil Custody, balapan, Rush Night Cars, pertempuran udara Air Fighter, dan perang ala Rambo.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: kop kecil, hero rata kiri, jalan beraspal sebagai pemisah, lalu kartu-kartu game. Gaya stiker mainan sama dengan game: garis biru tua tebal dan bayangan keras. */
@@ -73,11 +73,13 @@ main{padding-block:44px 28px}
 .art.balapan{background:radial-gradient(circle at 50% 55%,#5fc45a,#17602f)}
 .art.night{background:radial-gradient(circle at 50% 55%,#2c3a8c,#0a0f2e)}
 .art.air{background:radial-gradient(circle at 50% 55%,#ffa94d,#5b2a86)}
+.art.rambo{background:radial-gradient(circle at 50% 55%,#7a9a3c,#26340f)}
 .body{display:flex;flex-direction:column;gap:12px;flex:1;padding:20px 22px 22px}
 .tag{align-self:flex-start;padding:4px 11px;border:2.5px solid var(--ink);border-radius:99px;font:800 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .tag.a{background:var(--mint)}.tag.b{background:var(--sun)}.tag.c{background:var(--orange)}
 .tag.d{background:#a6e35a}.tag.e{background:#8fd3ff}.tag.f{background:#ff9ec4}.tag.g{background:#ffd36b}.tag.h{background:#ff8d8d}.tag.i{background:#c9b6ff}.tag.j{background:#ff9d5c}.tag.k{background:#7fe7ff}.tag.l{background:#d7a8ff}
 .tag.m{background:#e0e7f0}
+.tag.n{background:#b5d36a}
 h2{margin:0;font:800 clamp(25px,5vw,30px)/1.05 var(--font-display);text-wrap:balance}
 .body p{margin:0;flex:1;font:700 15px/1.55 var(--font-body);color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:6px;padding:12px 20px;text-decoration:none;font:800 20px/1 var(--font-display);color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -103,7 +105,7 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
   <section class="hero" id="top">
     <p class="eyebrow">Arena permainan SSI</p>
     <h1>Pilih game, <em>langsung</em> main.</h1>
-    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai ngebut di balapan malam. Tiga belas game seru, satu tombol untuk mulai.</p>
+    <p class="lead">Lawan monster fraud, antar mobil pengisian, usir zombie, isi teka-teki silang, tebak gambar, sampai ngebut di balapan malam. Empat belas game seru, satu tombol untuk mulai.</p>
   </section>
 </div>
 
@@ -531,6 +533,44 @@ footer{padding-block:20px 36px;padding-bottom:max(36px,env(safe-area-inset-botto
         <h2>Air Fighter</h2>
         <p>Terbangkan jet tempur SSI, tembak pesawat musuh, dan kuasai langit sampai misi selesai!</p>
         <a class="btn" href="air_fighter.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="art rambo">
+        <svg viewBox="0 0 160 140" role="img" aria-label="Ikon prajurit Rambo dengan ikat kepala merah dan senapan di depan ledakan">
+          <!-- ledakan -->
+          <path d="M30 8 37 24 54 18 47 33 62 42 45 46 48 62 34 52 22 66 20 48 4 46 18 36 8 22 24 26Z" fill="#ffc933" stroke="#10244d" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="32" cy="38" r="8" fill="#ff5a36"/>
+          <g stroke="#10244d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <!-- rambut panjang -->
+            <path d="M44 72Q36 28 80 24T116 72L122 104Q100 92 80 94 60 92 38 104Z" fill="#2a1a12"/>
+            <!-- badan -->
+            <path d="M22 136Q22 100 80 98T138 136Z" fill="#e2a56f"/>
+            <!-- sabuk peluru -->
+            <path d="M40 104 122 136" stroke="#6b4a2a" stroke-width="12" fill="none"/>
+            <path d="M40 104 122 136" stroke="#ffc933" stroke-width="4" stroke-dasharray="3 7" fill="none"/>
+            <!-- kepala -->
+            <ellipse cx="80" cy="68" rx="27" ry="30" fill="#e2a56f"/>
+            <!-- ikat kepala -->
+            <path d="M52 48Q80 38 108 48V60Q80 50 52 60Z" fill="#ff2d4d"/>
+            <path d="M108 50 130 42 125 54 136 62 112 60Z" fill="#ff2d4d"/>
+            <!-- alis marah dan mulut -->
+            <path d="M62 66 76 71M98 66 84 71" fill="none" stroke-width="4"/>
+            <path d="M70 90Q80 85 90 90" fill="none" stroke-width="3.500"/>
+            <!-- senapan -->
+            <rect x="82" y="108" width="64" height="11" rx="4" fill="#2a3a63"/>
+            <rect x="100" y="117" width="12" height="14" rx="3" fill="#2a3a63"/>
+            <path d="M148 113 156 105M148 113 158 113M148 113 156 121" fill="none" stroke="#ffc933" stroke-width="4"/>
+          </g>
+          <circle cx="69" cy="73" r="3.500" fill="#10244d"/><circle cx="91" cy="73" r="3.500" fill="#10244d"/>
+        </svg>
+      </div>
+      <div class="body">
+        <span class="tag n">Perang</span>
+        <h2>Rambo SSI</h2>
+        <p>Terjun ke medan perang, tembak pasukan musuh, dan bertahan sampai misi selesai!</p>
+        <a class="btn" href="ramboSSI.html">Mainkan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="#10244d" stroke="#10244d" stroke-width="2" stroke-linejoin="round"/></svg></a>
       </div>
     </article>
 
