@@ -1,0 +1,62 @@
+/** Operasi Bendera SSI — penyimpan data pemain ke Google Sheets */
+const SHEET_NAME = 'DataPemain';
+const HEADER = ['Waktu Daftar', 'ID Sesi', 'Nama', 'NPP', 'COU', 'Tingkat',
+                'Status', 'Musuh Tumbang', 'Durasi (detik)', 'Akurasi (%)', 'Update Terakhir'];
+
+function getSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADER);
+    sh.getRange(1, 1, 1, HEADER.length).setFontWeight('bold')
+      .setBackground('#0a4ea3').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+// Jalankan sekali dari editor untuk membuat sheet dan memberi izin
+function setup() { getSheet_(); }
+
+// Teks dipotong dan tidak boleh dibaca sebagai rumus
+function text_(v, max) {
+  const s = String(v == null ? '' : v).trim().slice(0, max);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+function num_(v) { const n = Number(v); return isFinite(n) && n >= 0 ? Math.round(n) : 0; }
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() { return json_({ ok: true, pesan: 'API Operasi Bendera SSI aktif' }); }
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const d = JSON.parse(e.postData.contents);
+    const id = text_(d.id, 40), nama = text_(d.nama, 60),
+          npp = text_(d.npp, 20), cou = text_(d.cou, 40);
+    if (!id || !nama || !npp || !cou) return json_({ ok: false, error: 'Data tidak lengkap' });
+
+    const sh = getSheet_();
+    const last = sh.getLastRow();
+    let row = 0;
+    if (last > 1) {
+      const ids = sh.getRange(2, 2, last - 1, 1).getValues();
+      for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { row = i + 2; break; }
+    }
+    const now = new Date();
+    const daftar = row ? sh.getRange(row, 1).getValue() : now;
+    if (!row) row = last + 1;
+    sh.getRange(row, 2, 1, 5).setNumberFormat('@');   // NPP dengan angka 0 di depan tetap utuh
+    sh.getRange(row, 1, 1, HEADER.length).setValues([[daftar, id, nama, npp, cou,
+      text_(d.tingkat, 20), text_(d.status, 20), num_(d.musuh), num_(d.durasi), num_(d.akurasi), now]]);
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
