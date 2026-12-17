@@ -485,7 +485,7 @@ const sfx={good(){tone(880,880,.09,"square",.12);tone(1320,1320,.22,"square",.12
 /* ---------- permainan ---------- */
 let state="menu",score=0,level=1,got=0,lost=0,ammo=30,reloading=0,cool=0,spawnT=0,people=[],fx=[],halfW=10,doorX=9,firing=false,shake=0,recoil=0,best=0,bannerT=0,time=0;
 const WARN_AT=4,FAIL_AT=6,keys={left:false,right:false};
-let innocent=0,overT=0,alertT=0,heroMax=8,stride=0;
+let ended=false,innocent=0,overT=0,alertT=0,heroMax=8,stride=0;
 
 /* ===== PENDAFTARAN, TIMER, PERINGKAT ===== */
 const API_URL="https://script.google.com/macros/s/AKfycbyMRkhyKk4qSRvXpoMfJXb4_x8qaeIFlhTw7csg-WLzaXqfXiuvoVnD_hy3MgYp-y9Q_w/exec";   // <- ganti dengan URL /exec dari Google Apps Script
@@ -606,11 +606,11 @@ function fail(){state="over";overT=1.2;idle();$("banner").style.opacity=0;banner
 function showFail(){
   const w=endKind==="WIN";
   $("menu").classList.toggle("fail",!w);$("menu").classList.toggle("win",w);
-  $("reg").style.display="";
+  $("reg").style.display="none";ended=true;
   $("mtitle").textContent=w?"ANDA MENANG!":"ANDA GAGAL!";
   $("mtext").textContent=w?"Status: WIN. Semua pintu aman, gedung PT SSI terjaga berkat Anda!":"Status: KALAH. Tidak bisa naik level karena banyak melakukan kesalahan menembak orang tak bersalah!";
-  $("best").textContent=`${player?player.nama+" · ":""}Skor akhir ${score} di level ${level}. Waktu ${fmt(playT)}. Salah tembak ${innocent} orang. Skor terbaik ${best}.`;
-  $("start").textContent=w?"MAIN LAGI":"COBA LAGI";if($("restart"))$("restart").remove();$("menu").style.display="flex";
+  $("best").textContent=`${player?player.nama+" · ":""}Skor akhir ${score} di level ${level}. Waktu ${fmt(playT)}. Salah tembak ${innocent} orang. Kesempatan bermain hanya satu kali.`;
+  $("start").textContent="KEMBALI KE HALAMAN AWAL";if($("restart"))$("restart").remove();$("menu").style.display="flex";
 }
 function reload(){if(state==="play"&&reloading<=0&&ammo<30){reloading=1.4;sfx.reload();hud();}}
 function shoot(){
@@ -657,15 +657,28 @@ function start(){audio();if(state!=="paused"){reset();banner("JAGA PINTU KELUAR<
 function pause(){
   if(state!=="play")return;state="paused";idle();saveBest();
   $("reg").style.display="none";$("mtitle").textContent="DIJEDA";$("mtext").textContent=`Skor ${score} di level ${level}. Skor terbaik ${best}.`;$("start").textContent="LANJUTKAN";
-  if(!$("restart")){const b=document.createElement("button");b.id="restart";b.textContent="ULANGI DARI LEVEL 1";b.style.cssText="width:100%;margin-top:8px";b.onclick=()=>{state="menu";start();};$("start").after(b);}
   $("menu").style.display="flex";
 }
-$("start").onclick=()=>{
+const doneList=()=>{try{return JSON.parse(localStorage.getItem("ssiDone"))||[];}catch(e){return [];}};
+async function alreadyPlayed(npp){
+  if(doneList().includes(npp.toUpperCase()))return true;
+  if(!apiReady())return false;
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),5000);
+    const r=await fetch(API_URL+"?action=check&npp="+encodeURIComponent(npp),{signal:c.signal});clearTimeout(t);
+    const d=await r.json();return !!d.played;}catch(e){return false;}
+}
+let checking=false;
+$("start").onclick=async()=>{
+  if(ended){location.reload();return;}
   if(state!=="paused"){
+    if(checking)return;
     const n=$("fName").value.trim(),p=$("fNpp").value.trim(),c=$("fCou").value.trim();
     if(!n||!p||!c){$("regErr").textContent="Nama, NPP, dan COU wajib diisi.";return;}
+    checking=true;$("regErr").textContent="Memeriksa data…";
+    const played=await alreadyPlayed(p);checking=false;
+    if(played){$("regErr").textContent="NPP ini sudah pernah bermain. Setiap pegawai hanya diberi satu kali kesempatan.";return;}
     $("regErr").textContent="";player={nama:n,npp:p,cou:c};
-    try{localStorage.setItem("ssiPlayer",JSON.stringify(player));}catch(e){}
+    try{localStorage.setItem("ssiPlayer",JSON.stringify(player));const l=doneList();l.push(p.toUpperCase());localStorage.setItem("ssiDone",JSON.stringify(l));}catch(e){}
   }
   start();
 };
