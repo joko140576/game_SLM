@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOP PT SSI — Custody Replenishment Simulator 3D</title>
+<meta name="claude:search" content="Game simulasi 3D bergaya Roblox (karakter blok) tentang SOP pengisian ATM oleh tim Custody PT SSI. Empat sesi: monitoring dan scheduler memprediksi ATM habis, pengambilan uang di Bank Sentral, sortir dan pengisian kaset di ruang kasir, lalu replenishment di mesin ATM dengan mobil Luxio hitam. Pilihan ganda, keypad kode brankas, menu supervisor ATM, skor.">
+<style>
+:root{--panel:rgba(26,29,36,.93);--acc:#00a2ff;--ok:#2ecc71;--bad:#ff5a5f;--y:#ffd23f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1420;font-family:'Fredoka','Segoe UI',system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud .tl{position:absolute;left:12px;top:12px;max-width:min(520px,62vw)}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 12px;font-weight:600;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#sess b{color:var(--y)}
+#obj{margin-top:8px;background:rgba(0,162,255,.92);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:500;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#hint{margin-top:8px;font-size:12px;opacity:.75;text-shadow:0 1px 2px #000}
+#hud .tr{position:absolute;right:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.btn{cursor:pointer;font:inherit;font-weight:600;color:#fff;background:var(--panel);border:2px solid rgba(255,255,255,.18);border-radius:12px;padding:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.btn:hover{border-color:#fff}.btn:active{transform:translateY(2px);box-shadow:none}
+#prog{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(440px,84vw);background:var(--panel);border-radius:14px;padding:10px 14px;border:2px solid rgba(255,255,255,.14)}
+#prog .lb{font-size:14px;margin-bottom:6px;font-weight:500}
+#prog .bar{height:14px;background:#333a47;border-radius:8px;overflow:hidden}
+#prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00c853,#b2ff59);transition:width .4s}
+#call{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#1b5e20;border:2px solid #69f0ae;border-radius:14px;padding:10px 16px;font-weight:600;animation:ring 1s infinite}
+@keyframes ring{50%{transform:translateX(-50%) scale(1.04)}}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:10px 16px;font-weight:600;text-align:center}
+.pop{position:absolute;right:30px;top:62px;font-weight:700;font-size:26px;color:var(--y);text-shadow:0 2px 0 #000;animation:pop 1.2s forwards}
+.pop.neg{color:var(--bad)}
+@keyframes pop{0%{transform:translateY(10px);opacity:0}15%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+#banner{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:8;opacity:0;transition:opacity .5s;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+#banner.on{opacity:1}
+#banner h1{margin:0;font-size:clamp(44px,10vw,96px);letter-spacing:2px;color:var(--y)}
+#banner p{margin:6px 0 0;font-size:clamp(16px,3vw,26px);font-weight:500}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:9}
+</style>
+<section id="hud" class="hide">
+  <div class="tl">
+    <div class="chip" id="sess">SESI <b>1</b>/4 · <span id="place">—</span></div>
+    <div class="chip" id="clock" style="margin-top:8px">📅 H-2</div>
+    <div id="obj">🎯 —</div>
+    <div id="hint">WASD / panah = jalan · seret mouse = putar kamera · scroll = zoom · Spasi/Enter = lanjut · 1–4 = pilih jawaban</div>
+  </div>
+  <div class="tr">
+    <div class="chip" title="Skor">⭐ <span id="score">0</span></div>
+    <div class="chip" title="Salah jawab">✖ <span id="mist">0</span></div>
+    <button class="btn" id="bSop">📘 Buku SOP</button>
+    <button class="btn" id="bSnd">🔊</button>
+  </div>
+  <div id="prog" class="hide"><div class="lb"></div><div class="bar"><i></i></div></div>
+  <div id="call" class="hide">☎ Panggilan: Monitoring → SLM / Teknisi</div>
+  <div id="toast" class="hide"></div>
+</section>
+
+<style>
+#dlg{position:fixed;left:50%;bottom:14px;transform:translate(-50%,130%);width:min(940px,96vw);z-index:6;transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+#dlg.on{transform:translate(-50%,0)}
+#dlg .box{background:var(--panel);border:3px solid rgba(255,255,255,.16);border-radius:18px;padding:14px 18px 14px;box-shadow:0 6px 0 rgba(0,0,0,.4);position:relative}
+#dlg.bad .box{border-color:var(--bad)}
+#dlg.good .box{border-color:var(--ok)}
+#spk{position:absolute;left:16px;top:-16px;padding:3px 14px;border-radius:10px;font-weight:700;font-size:15px;background:#555;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+#txt{margin-top:8px;font-size:clamp(15px,2.4vw,19px);line-height:1.45;min-height:2.9em;font-weight:500}
+#opts{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#opts.on{display:grid}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;cursor:pointer;font:inherit;font-size:clamp(13px,2vw,16px);color:#fff;background:#2e3442;border:2px solid #424a5c;border-radius:12px;padding:9px 11px;line-height:1.3;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.opt i{font-style:normal;font-weight:700;background:var(--acc);color:#fff;border-radius:7px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
+.opt:hover{border-color:#fff;background:#384050}
+.opt.ok{background:#1f6b3a;border-color:var(--ok)}.opt.no{background:#7a2530;border-color:var(--bad)}
+#next{display:none;position:absolute;right:14px;bottom:-14px;cursor:pointer;font:inherit;font-weight:700;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:6px 16px;box-shadow:0 3px 0 #005c99;animation:nudge 1s infinite}
+#next.on{display:block}
+@keyframes nudge{50%{transform:translateY(-3px)}}
+@media (max-width:640px){#opts{grid-template-columns:1fr}#hint{display:none}}
+</style>
+<section id="dlg">
+  <div class="box">
+    <div id="spk">—</div>
+    <div id="txt"></div>
+    <div id="opts"></div>
+    <button id="next">Lanjut ▶</button>
+  </div>
+</section>
+<div id="banner"><h1></h1><p></p></div>
+<div id="fade"></div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+#title{background:radial-gradient(ellipse at 30% 20%,#1d4f91 0,#0b1730 60%,#060b16 100%)}
+.card{background:var(--panel);border:3px solid rgba(255,255,255,.16);border-radius:22px;padding:26px 28px;width:min(720px,100%);box-shadow:0 8px 0 rgba(0,0,0,.4);text-align:center}
+.logo{display:inline-grid;grid-template-columns:repeat(3,auto);gap:6px;margin-bottom:8px}
+.logo span{background:linear-gradient(#3aa8ff,#0b6fd1);border-radius:8px;padding:2px 14px;font-size:clamp(34px,7vw,56px);font-weight:700;box-shadow:0 5px 0 #084a8d,inset 0 -4px 0 rgba(0,0,0,.2)}
+.card h2{margin:6px 0 2px;font-size:clamp(20px,4vw,28px)}
+.card p{margin:8px 0;opacity:.9;line-height:1.5}
+.card ul{text-align:left;line-height:1.6;margin:8px auto;max-width:560px;padding-left:20px}
+.big{font-size:22px;padding:12px 34px;background:var(--ok);border-color:#1b8f4b;box-shadow:0 5px 0 #17703b;margin-top:10px}
+select{font:inherit;color:#fff;background:#2e3442;border:2px solid #424a5c;border-radius:10px;padding:6px 10px;margin-top:6px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;margin-top:8px}
+th,td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.14);vertical-align:top}
+th{color:var(--y)}
+.stars{font-size:46px;letter-spacing:6px}
+.stat{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+#nogl{position:fixed;inset:0;z-index:50;background:#0e1420;display:none;align-items:center;justify-content:center;text-align:center;padding:30px}
+</style>
+<style>
+#kpd{font:700 32px monospace;letter-spacing:4px;background:#04121f;border:2px solid #0d47a1;border-radius:10px;padding:10px;margin:10px 0;color:#7dffa8;text-align:center}
+#kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}#kpg .btn{font-size:20px;padding:10px 0}
+#rcpt{position:fixed;right:18px;top:130px;z-index:7;background:#fffdf5;color:#222;border-radius:4px;padding:14px 18px;font-family:monospace;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.5);transform:rotate(2deg);animation:rin .6s}
+#rcpt pre{margin:0;font:inherit}@keyframes rin{from{transform:translateY(-40px) rotate(2deg);opacity:0}}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.42) 100%)}
+</style>
+<div id="vig"></div><div id="rcpt" class="hide"><pre></pre></div>
+<div id="kp" class="ov hide" style="background:rgba(0,0,0,.55)"><div class="card" style="width:min(360px,100%)"><h2>🔐 Kode Brankas</h2><p>Masukkan kode yang diberikan monitoring</p><div id="kpd">• • • • • •</div><div id="kpg"></div><button class="btn" id="kph">☎ Dengar lagi kodenya</button></div></div>
+<div id="title" class="ov">
+  <div class="card">
+    <div class="logo"><span>SOP</span><span>PT</span><span>SSI</span></div>
+    <h2>Custody Replenishment Simulator 3D</h2>
+    <p>Kamu adalah <b>Andi</b>, koordinator Custody. Dampingi seluruh proses pengisian ATM, dari prediksi saldo sampai kaset lama kembali ke kantor.</p>
+    <ul>
+      <li><b>Sesi 1</b> — Monitoring &amp; Scheduler: prediksi ATM habis, jadwal H-2.</li>
+      <li><b>Sesi 2</b> — Bank Sentral (H-1): ambil &amp; amankan uang.</li>
+      <li><b>Sesi 3</b> — Ruang Kasir: sortir, isi kaset, segel, scan, serah terima.</li>
+      <li><b>Sesi 4</b> — Replenishment di ATM bersama Luxio hitam.</li>
+    </ul>
+    <p>Jawaban salah = pertanyaan diulang. Jawab benar di percobaan pertama untuk skor penuh!</p>
+    <button class="btn big" id="bStart">▶ MULAI MAIN</button>
+  </div>
+</div>
+<div id="sop" class="ov hide">
+  <div class="card">
+    <h2>📘 Buku SOP Custody PT SSI</h2>
+    <table>
+      <tr><th>Sesi</th><th>Langkah utama</th></tr>
+      <tr><td>1 · H-2</td><td>Dashboard LOW CASH → scheduler prediksi (penarikan harian, saldo, faktor hari) → minta dana 7 hari + buffer 10%.</td></tr>
+      <tr><td>2 · H-1</td><td>Kasir, admin, security ke Bank Sentral dengan surat tugas. Cek ikatan &amp; segel, tanda terima, plastik tersegel, bagasi terkunci, langsung pulang.</td></tr>
+      <tr><td>3 · H-1</td><td>Ruang kasir: mesin sortir (layak / sobek / lusuh / palsu) → satu kaset satu pecahan → segel barcode &amp; kunci → scan → serah terima ke custody → Luxio hitam.</td></tr>
+      <tr><td>4 · H-1</td><td>Security amankan area → telepon monitoring minta kode → buka pintu atas → SUPERVISOR → Print Counter → buka kunci brankas bawah → ganti kaset → kunci lagi → Cash Dispense Test → kaset lama dibawa pulang.</td></tr>
+    </table>
+    <button class="btn" id="bSopX">Tutup</button>
+  </div>
+</div>
+<div id="end" class="ov hide">
+  <div class="card">
+    <h2 id="endT">Operasi Selesai!</h2>
+    <div class="stars" id="endS">⭐⭐⭐</div>
+    <p id="endR" style="font-weight:600;font-size:18px"></p>
+    <div class="stat"><span class="chip">⭐ Skor <b id="eScore"></b></span><span class="chip">🎯 Akurasi <b id="eAcc"></b></span><span class="chip">✖ Salah <b id="eMis"></b></span></div>
+    <p id="endSum" style="text-align:left"></p>
+    <button class="btn big" id="bAgain">↻ Main Lagi (data baru)</button>
+    <button class="btn" id="bSop2">📘 Buku SOP</button>
+  </div>
+</div>
+<div id="nogl"><div><h2>WebGL tidak tersedia</h2><p>Browser/perangkat ini tidak mendukung grafis 3D (WebGL). Coba buka di Chrome, Edge, atau Safari terbaru.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const css=h=>'#'+h.toString(16).padStart(6,'0');
+if(typeof THREE==='undefined'){$('#nogl').style.display='flex';return}
+const V3=THREE.Vector3, v3=(x,y,z)=>new V3(x,y,z);
+
+/* ---------- AUDIO ---------- */
+let AC=null,muted=false;
+function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function tone(f,d=.12,type='sine',vol=.07,when=0){if(!AC||muted)return;try{const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sfx={click:()=>tone(700,.05,'square',.04),ok:()=>{tone(523,.12,'triangle',.09);tone(659,.12,'triangle',.09,.1);tone(784,.2,'triangle',.09,.2)},bad:()=>{tone(180,.25,'sawtooth',.07);tone(130,.3,'sawtooth',.07,.12)},alarm:()=>{for(let i=0;i<4;i++)tone(i%2?880:660,.15,'square',.05,i*.18)},door:()=>tone(110,.3,'square',.05),done:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.09,i*.14))},ring:()=>{for(let i=0;i<3;i++)tone(1000,.12,'sine',.07,i*.25)}};
+
+/* ---------- THREE INIT ---------- */
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true})}catch(e){$('#nogl').style.display='flex';return}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,1,.1,400);
+const hemi=new THREE.HemisphereLight(0xffffff,0x8899aa,.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});sun.shadow.bias=-.0006;
+sun.position.set(10,22,12);scene.add(sun);scene.add(sun.target);
+const roomLight=new THREE.PointLight(0xbfd8ff,.55,40);roomLight.position.set(0,7,0);scene.add(roomLight);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?78:55;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ---------- FACTORIES ---------- */
+function box(w,h,d,color,x=0,y=0,z=0,parent=null,o={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),o.mat||new THREE.MeshStandardMaterial({color,roughness:o.r??.55,metalness:o.m??.05,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:o.op!==undefined,opacity:o.op??1}));
+  m.position.set(x,y,z);m.castShadow=o.cs!==false;m.receiveShadow=o.rs!==false;if(parent)parent.add(m);return m}
+function cyl(rt,rb,h,color,x=0,y=0,z=0,parent=null,o={}){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,o.seg||16),new THREE.MeshStandardMaterial({color,roughness:o.r??.6,metalness:o.m??.05,emissive:o.e??0}));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m}
+function ctex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn&&fn(g,w,h);const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;return{tex,c,g}}
+function screenMat(tex){return new THREE.MeshBasicMaterial({map:tex})}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function studTex(base,rep,stud){const t=ctex(128,128,(g,w,h)=>{g.fillStyle=css(base);g.fillRect(0,0,w,h);g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;g.strokeRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(64,64,20,0,7);g.fill();g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.arc(64,68,20,0,3.2);g.fill()}).tex;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);return t}
+function checkTex(a,b,rep){const t=ctex(128,128,(g)=>{g.fillStyle=css(a);g.fillRect(0,0,128,128);g.fillStyle=css(b);g.fillRect(0,0,64,64);g.fillRect(64,64,64,64)}).tex;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);return t}
+function faceTex(skin){return ctex(128,128,g=>{g.fillStyle=css(skin);g.fillRect(0,0,128,128);g.fillStyle='#1a1a1a';g.beginPath();g.ellipse(44,58,7,10,0,0,7);g.fill();g.beginPath();g.ellipse(84,58,7,10,0,0,7);g.fill();g.fillStyle='#fff';g.fillRect(41,52,4,4);g.fillRect(81,52,4,4);g.strokeStyle='#1a1a1a';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(64,72,22,.25,Math.PI-.25);g.stroke()}).tex}
+function tagSprite(text,color){
+  const t=ctex(320,72,(g,w,h)=>{g.fillStyle='rgba(0,0,0,.6)';rr(g,2,6,w-4,h-12,18);g.fill();g.fillStyle=color||'#fff';g.font='bold 30px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+1)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t.tex,transparent:true}));s.scale.set(1.5,.34,1);return s}
+const talkSprite=(()=>{const t=ctex(128,128,(g)=>{g.font='84px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('💬',64,70)});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t.tex,transparent:true,depthTest:false}));s.scale.set(.6,.6,1);s.renderOrder=10;return s})();
+
+const chars=[];
+function makeChar(o){
+  const g=new THREE.Group(),P={};const skin=o.skin??0xf3c89a;
+  for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(s*.25,1,0);box(.5,.82,.5,o.pants,0,-.41,0,pv);box(.52,.2,.52,o.shoe??0x1a1a1a,0,-.9,0,pv);g.add(pv);P[s<0?'legL':'legR']=pv}
+  box(1,1,.5,o.shirt,0,1.5,0,g);
+  if(o.vest){box(1.05,.92,.55,o.vest,0,1.52,0,g);box(.12,.92,.56,0xffd600,-.3,1.52,0,g);box(.12,.92,.56,0xffd600,.3,1.52,0,g)}
+  if(o.tie)box(.14,.7,.03,o.tie,0,1.55,.27,g);
+  if(o.badge)box(.22,.3,.03,0xffffff,.28,1.62,.28,g);
+  for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(s*.75,1.95,0);box(.5,.72,.5,o.sleeve??o.shirt,0,-.36,0,pv);box(.5,.28,.5,skin,0,-.86,0,pv);g.add(pv);P[s<0?'armL':'armR']=pv}
+  const ft=faceTex(skin),sm=new THREE.MeshStandardMaterial({color:skin,roughness:.6});
+  const hm=[sm,sm,sm,sm,new THREE.MeshStandardMaterial({map:ft,roughness:.6}),sm];
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.62,.62),hm);head.position.y=2.33;head.castShadow=true;g.add(head);
+  if(o.hair!==undefined){box(.66,.16,.66,o.hair,0,2.68,0,g);box(.66,o.long?.9:.45,.14,o.hair,0,o.long?2.2:2.45,-.26,g);if(o.long){box(.1,.5,.4,o.hair,-.33,2.2,-.05,g);box(.1,.5,.4,o.hair,.33,2.2,-.05,g)}}
+  if(o.cap){box(.68,.18,.68,o.cap,0,2.7,0,g);box(.68,.05,.34,o.cap,0,2.63,.46,g)}
+  if(o.helmet){const h=new THREE.Mesh(new THREE.SphereGeometry(.43,18,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:o.helmet,roughness:.35}));h.position.y=2.55;h.scale.y=.95;h.castShadow=true;g.add(h);cyl(.5,.5,.05,o.helmet,0,2.56,.05,g);box(.08,.1,.9,o.helmet,0,2.98,0,g)}
+  if(o.headset){box(.7,.06,.1,0x222222,0,2.7,0,g);box(.12,.22,.2,0x222222,-.36,2.33,0,g);box(.12,.22,.2,0x222222,.36,2.33,0,g);box(.05,.05,.3,0x222222,.3,2.2,.3,g)}
+  const tag=tagSprite(o.name,o.tagColor);tag.position.y=3.35;g.add(tag);
+  g.userData={parts:P,name:o.name,color:o.tagColor||'#00a2ff',ph:0,walking:false,seated:false,working:false,carry:false,tagSprite:tag};
+  g.traverse(m=>{if(m.isMesh){m.castShadow=true}});
+  return g}
+function addChar(c,x,y,z,ry=0){c.position.set(x,y,z);c.rotation.y=ry;c.visible=true;scene.add(c);if(!chars.includes(c))chars.push(c);return c}
+function rmChar(c){scene.remove(c);const i=chars.indexOf(c);if(i>=0)chars.splice(i,1)}
+
+/* ---------- WORLD ---------- */
+const ENV={},ticks=[],ledList=[];
+function mkEnv(n){const g=new THREE.Group();g.visible=false;scene.add(g);ENV[n]=g;return g}
+const LOCS=['Mall Nusantara Lt.1','Kantor Cabang Sudirman','Stasiun Kota','RS Harapan Sehat','Minimarket Jl. Merdeka','Kampus Mandiri','Terminal Bandara 2','SPBU Tol KM 24','Pasar Modern Timur','Hotel Bintang Lima','Pusat Grosir Barat','Gedung Perkantoran Pusat'];
+const boxm=(w,h,d,mat,x=0,y=0,z=0,p=null)=>box(w,h,d,0,x,y,z,p,{mat});
+const metal=(c,r=.35,m=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const glassMat=()=>new THREE.MeshStandardMaterial({color:0x9fd4ff,roughness:.05,metalness:.2,transparent:true,opacity:.22});
+function interior(g,fa,fb,wallC,trimC,W=22,D=18){
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:checkTex(fa,fb,[W/2,D/2]),roughness:.45,metalness:.12}));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,-.5);fl.receiveShadow=true;g.add(fl);
+  box(W,9,.4,wallC,0,4.5,-8.2,g);box(.4,9,D,wallC,-W/2,4.5,-.5,g);box(.4,9,D,wallC,W/2,4.5,-.5,g);
+  box(W,1.0,.45,trimC,0,.5,-8.0,g);box(.45,1.0,D,trimC,-W/2+.2,.5,-.5,g);box(.45,1.0,D,trimC,W/2-.2,.5,-.5,g);
+  box(W,.25,.3,0xffffff,0,8.85,-8.0,g);
+  for(const x of[-6,0,6])for(const z of[-5,0,4])box(3,.1,1.2,0xffffff,x,8.55,z,g,{e:0xcfe3ff,ei:1.5,cs:false})}
+function plant(g,x,z){cyl(.45,.35,.6,0xb25b3a,x,.3,z,g);box(.9,.9,.9,0x2e8b3e,x,1.0,z,g);box(.6,.6,.6,0x3fae52,x,1.6,z,g)}
+function panelText(w,h,pw,ph,fn){const t=ctex(pw,ph,fn);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),screenMat(t.tex));m.userData.t=t;return m}
+
+/* ----- props: uang, kantong, kaset, peti ----- */
+function makeBundle(color){const g=new THREE.Group();box(.5,.16,.26,color,0,0,0,g);box(.1,.165,.268,0xf2e2a0,0,0,0,g);return g}
+function makeBag(color,n=4){const g=new THREE.Group();for(let i=0;i<n;i++){const b=makeBundle(color);b.position.set((i%2-.5)*.52,.1+Math.floor(i/2)*.17,0);g.add(b)}box(1.2,.55,.5,0xffffff,0,.27,0,g,{op:.3,r:.1,cs:false});box(1.22,.07,.52,0xd32f2f,0,.5,0,g);return g}
+function makeCassette(color,label){
+  const g=new THREE.Group();const body=box(.9,.5,1,color,0,0,0,g,{r:.4,m:.15});box(.92,.05,1.02,0xe8e8e8,0,.2,0,g,{cs:false});
+  box(.92,.42,.06,0x20242c,0,0,.53,g);box(.34,.06,.08,0xcfd8dc,0,.08,.58,g);
+  const led=box(.07,.07,.02,0x00ff6a,.34,-.14,.57,g,{e:0x00ff6a,cs:false});
+  const lb=ctex(128,48,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#111';c.font='bold 30px Fredoka,sans-serif';c.textAlign='center';c.fillText(label||'',w/2,34)});const lp=new THREE.Mesh(new THREE.PlaneGeometry(.5,.18),screenMat(lb.tex));lp.position.set(-.12,-.06,.565);g.add(lp);
+  g.userData={body,led,label:lp,lt:lb};return g}
+function setCas(c,color,led){c.userData.body.material.color.setHex(color);c.userData.led.material.color.setHex(led);c.userData.led.material.emissive.setHex(led)}
+function sealCassette(c){const s=box(.5,.04,.2,0xd32f2f,0,.26,.35,c,{cs:false});const bc=ctex(128,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#000';for(let x=8;x<w-8;x+=6){g.fillRect(x,8,1+Math.floor(Math.random()*3),h-24)}g.font='11px monospace';g.fillText('SSI-'+Math.floor(1e5+Math.random()*9e5),12,h-6)});const p=new THREE.Mesh(new THREE.PlaneGeometry(.42,.2),screenMat(bc.tex));p.position.set(0,.1,.572);c.add(p);c.userData.seal=s;c.userData.bc=p;
+  const lk=box(.12,.14,.08,0xffc107,.3,.27,.5,c,{m:.6,r:.3});c.userData.lock=lk}
+function makeCrate(){const g=new THREE.Group();box(1.9,.5,1.9,0x263238,0,.25,0,g,{r:.5});box(2.0,.1,.1,0x455a64,0,.55,.95,g);box(2.0,.1,.1,0x455a64,0,.55,-.95,g);box(.1,.1,2.0,0x455a64,.95,.55,0,g);box(.1,.1,2.0,0x455a64,-.95,.55,0,g);
+  const lid=new THREE.Group();lid.position.set(0,.58,-.95);box(2.0,.1,2.0,0x37474f,0,.05,.95,lid);box(.6,.1,.2,0xffc107,0,.14,1.8,lid,{m:.5});g.add(lid);g.userData={lid,slots:[v3(-.47,.3,-.47),v3(.47,.3,-.47),v3(-.47,.3,.47),v3(.47,.3,.47)]};
+  const lb=ctex(256,64,(c,w,h)=>{c.fillStyle='#d32f2f';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 36px Fredoka,sans-serif';c.textAlign='center';c.fillText('PT SSI · CUSTODY',w/2,44)});const lp=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.38),screenMat(lb.tex));lp.position.set(0,.25,.96);g.add(lp);return g}
+const moveTo=(obj,parent,pos,dur=.6,arc=0)=>{parent.attach(obj);const p0=obj.position.clone();return tween(dur,k=>{obj.position.lerpVectors(p0,pos,k);obj.position.y+=Math.sin(k*Math.PI)*arc})};
+
+/* ----- Luxio hitam ----- */
+function makeLuxio(){
+  const g=new THREE.Group();const wheels=[];const paint=metal(0x07070a,.16,.75);const glass=new THREE.MeshStandardMaterial({color:0x0f1722,roughness:.04,metalness:.9,emissive:0x0a1018});
+  boxm(2.05,.85,4.8,paint,0,0,0,g).position.set(0,.95,0);
+  boxm(1.95,.9,3.4,paint,0,0,0,g).position.set(0,1.82,-.35);
+  boxm(1.99,.55,3.05,glass,0,0,0,g).position.set(0,1.9,-.35);
+  boxm(1.8,.12,3.2,paint,0,0,0,g).position.set(0,2.32,-.35);
+  const ws=boxm(1.78,.6,.08,glass,0,0,0,g);ws.position.set(0,1.88,1.38);ws.rotation.x=-.45;
+  boxm(1.95,.16,1.1,paint,0,0,0,g).position.set(0,1.42,1.85);
+  box(1.3,.36,.08,0x9aa4ad,0,.85,2.42,g,{m:.9,r:.2});for(let i=0;i<4;i++)box(1.2,.025,.09,0x222,0,.74+i*.09,2.44,g,{cs:false});
+  box(2.0,.2,.2,0x1b1b1b,0,.55,2.4,g);box(2.0,.2,.2,0x1b1b1b,0,.55,-2.4,g);
+  for(const sx of[-.78,.78]){box(.4,.16,.06,0xfff3c4,sx,1.05,2.42,g,{e:0xfff3c4,ei:1.2,cs:false});box(.34,.2,.06,0xd50000,sx,1.1,-2.42,g,{e:0xff1744,ei:.9,cs:false})}
+  for(const sx of[-1,1])for(const z of[-1.55,1.65]){const w=cyl(.44,.44,.34,0x0c0c0c,sx*1.0,.44,z,g,{seg:24});w.rotation.z=Math.PI/2;const r=cyl(.28,.28,.36,0xc7ccd1,sx*1.0,.44,z,g,{seg:14,m:.9,r:.25});r.rotation.z=Math.PI/2;wheels.push(w,r)}
+  const pl=n=>{const t=ctex(256,80,(c,w,h)=>{c.fillStyle='#f5f5f5';c.fillRect(0,0,w,h);c.strokeStyle='#111';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.fillStyle='#111';c.font='bold 46px Fredoka,sans-serif';c.textAlign='center';c.fillText('B 1389 SSI',w/2,56)});const m=new THREE.Mesh(new THREE.PlaneGeometry(.7,.22),screenMat(t.tex));return m};
+  const pf=pl();pf.position.set(0,.62,2.52);g.add(pf);const pb=pl();pb.position.set(0,.85,-2.43);pb.rotation.y=Math.PI;g.add(pb);
+  const lt=ctex(512,128,(c,w,h)=>{c.fillStyle='#fff';c.font='bold 56px Fredoka,sans-serif';c.textAlign='center';c.fillText('PT SSI CUSTODY',w/2,80)}).tex;
+  for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.4),new THREE.MeshBasicMaterial({map:lt,transparent:true}));p.position.set(s*1.0,1.2,-.3);p.rotation.y=s*Math.PI/2;g.add(p)}
+  box(1.8,.1,1.4,0x1b1b1b,0,1.4,-1.5,g,{cs:false});
+  const hatch=new THREE.Group();hatch.position.set(0,2.3,-2.05);g.add(hatch);boxm(1.78,1.2,.07,paint,0,0,0,hatch).position.set(0,-.6,0);boxm(1.5,.5,.04,glass,0,0,0,hatch).position.set(0,-.35,.04);
+  g.userData={wheels,hatch};g.traverse(m=>{if(m.isMesh)m.castShadow=true});return g}
+const LUX=makeLuxio();LUX.rotation.y=Math.PI/2;LUX.visible=false;scene.add(LUX);
+const PARK=v3(-6,0,8.4);
+function drive(v,toX,dur,fromX){return new Promise(res=>{const z=v.position.z;v.visible=true;const x0=fromX??v.position.x;let last=x0;sfx.door();tween(dur,k=>{const x=x0+(toX-x0)*k;v.position.set(x,0,z);const d=x-last;last=x;v.userData.wheels.forEach(w=>w.rotation.x-=d/.44)},t=>1-Math.pow(1-t,2.2)).then(res)})}
+const openHatch=(o)=>{sfx.door();return tween(.8,k=>{LUX.userData.hatch.rotation.x=1.25*(o?k:1-k)},t=>t)};
+function carStand(){return v3(PARK.x-3.9,0,PARK.z)}
+const CARGO=[v3(-.45,1.45,-1.45),v3(.45,1.45,-1.45),v3(-.45,1.45,-.75),v3(.45,1.45,-.75)];
+
+/* ----- dashboard + forecast ----- */
+const dash=ctex(1024,512),fc=ctex(1024,512);
+function drawDash(){
+  const g=dash.g,W=1024,H=512,S=window._S||{};const L=S.list||[];
+  g.fillStyle='#0a1426';g.fillRect(0,0,W,H);g.fillStyle='#12345f';g.fillRect(0,0,W,64);g.fillStyle='#fff';g.font='bold 30px Fredoka,Segoe UI,sans-serif';g.textAlign='left';g.fillText('PT SSI · CASH MONITORING DASHBOARD',20,42);
+  g.textAlign='right';g.font='26px monospace';g.fillText(new Date().toTimeString().slice(0,8),W-20,42);
+  const blink=Math.floor(Date.now()/450)%2===0,cw=240,ch=96,gx=16,gy=14,ox=16,oy=82;
+  for(let i=0;i<12;i++){const a=L[i]||{id:'ATM-'+(2000+i),loc:LOCS[i],days:9,bal:50,flag:false};const cx=ox+(i%4)*(cw+gx),cy=oy+Math.floor(i/4)*(ch+gy);
+    let col='#12452a',tc='#7dffa8',tx='SALDO AMAN · '+a.days.toFixed(1)+' hari';
+    if(a.flag){if(S.stage==='plan'||S.stage==='run'){col='#8a5a00';tc='#fff';tx='TERJADWAL PENGISIAN H-1'}else if(S.stage==='done'){col='#12452a';tc='#7dffa8';tx='SUDAH DIISI ✔'}else{col=blink?'#b71c1c':'#6a1010';tc='#fff';tx='LOW CASH · habis ±'+a.days.toFixed(1)+' hr'}}
+    g.fillStyle=col;rr(g,cx,cy,cw,ch,12);g.fill();g.fillStyle='#fff';g.textAlign='left';g.font='bold 22px Fredoka,Segoe UI,sans-serif';g.fillText(a.id,cx+12,cy+30);
+    g.font='15px Fredoka,Segoe UI,sans-serif';g.fillStyle='#d9e6ff';g.fillText((a.loc||'').slice(0,26),cx+12,cy+54);g.fillStyle=tc;g.font='bold 15px Fredoka,Segoe UI,sans-serif';g.fillText('● '+tx,cx+12,cy+82)}
+  g.fillStyle='#0f2038';g.fillRect(0,H-46,W,46);g.fillStyle='#9fc2ff';g.font='20px Fredoka,Segoe UI,sans-serif';g.textAlign='left';
+  const n=L.filter(a=>a.flag).length;g.fillText(S.stage==='plan'||S.stage==='run'?`📅 ${n} ATM masuk jadwal pengisian · dana diambil di H-1`:S.stage==='done'?'✔ Semua ATM terisi':`⚠ ${n} ATM diprediksi habis ≤ 2 hari — perlu pengisian`,16,H-15);
+  dash.tex.needsUpdate=true}
+function drawFc(){
+  const g=fc.g,W=1024,H=512,S=window._S||{};g.fillStyle='#f7f9fc';g.fillRect(0,0,W,H);g.fillStyle='#0d47a1';g.fillRect(0,0,W,60);g.fillStyle='#fff';g.font='bold 28px Fredoka,sans-serif';g.textAlign='left';g.fillText('FORECAST PENGISIAN · SCHEDULER',20,40);
+  g.fillStyle='#222';g.font='bold 20px Fredoka,sans-serif';g.fillText('Rata-rata penarikan harian (juta Rp)',20,95);
+  const v=[10,11,12,13,16,19,17];const nm=['Sen','Sel','Rab','Kam','Jum','Sab','Min'];v.forEach((x,i)=>{g.fillStyle=i>=4?'#ef6c00':'#1976d2';g.fillRect(30+i*60,250-x*7,44,x*7);g.fillStyle='#333';g.font='14px Fredoka,sans-serif';g.fillText(nm[i],30+i*60,270)});
+  g.fillStyle='#222';g.font='bold 20px Fredoka,sans-serif';g.fillText('ATM prioritas',470,95);g.font='16px Fredoka,sans-serif';
+  (S.list||[]).filter(a=>a.flag).forEach((a,i)=>{g.fillStyle=i%2?'#eef3fb':'#fff';g.fillRect(470,110+i*34,534,32);g.fillStyle='#b71c1c';g.fillText(a.id,478,132+i*34);g.fillStyle='#333';g.fillText(`sisa ${a.bal} jt · ${a.daily} jt/hr · habis ±${a.days.toFixed(1)} hr`,580,132+i*34)});
+  const tl=[['H-2','Prediksi & jadwal, permintaan dana','#6a1b9a'],['H-1','Ambil dana · sortir · isi ATM','#ef6c00'],['H','ATM aman (target)','#2e7d32']];
+  tl.forEach((t,i)=>{g.fillStyle=t[2];rr(g,20+i*335,320,320,70,12);g.fill();g.fillStyle='#fff';g.font='bold 26px Fredoka,sans-serif';g.fillText(t[0],36+i*335,355);g.font='16px Fredoka,sans-serif';g.fillText(t[1],36+i*335,380)});
+  g.fillStyle='#555';g.font='italic 16px Fredoka,sans-serif';g.fillText('Faktor: gajian, akhir pekan, hari libur, event lokasi',20,440);
+  fc.tex.needsUpdate=true}
+
+/* ===== MONITORING ROOM ===== */
+(function(){
+  const g=mkEnv('mon');interior(g,0x6f7b8f,0x5f6b7e,0x1d2a44,0x2d4066);
+  box(12.6,6.1,.3,0x0a0e16,0,4.7,-7.85,g);const ds=new THREE.Mesh(new THREE.PlaneGeometry(12.2,5.7),screenMat(dash.tex));ds.position.set(0,4.7,-7.68);g.add(ds);
+  const lg=ctex(512,256,(c,w,h)=>{c.fillStyle='#0b3d7a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 120px Fredoka,sans-serif';c.textAlign='center';c.fillText('PT SSI',w/2,130);c.font='32px Fredoka,sans-serif';c.fillText('Cash Logistics · Custody',w/2,190)}).tex;
+  const lp=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),screenMat(lg));lp.position.set(-10.7,5,-1);lp.rotation.y=Math.PI/2;g.add(lp);
+  box(5.4,3.4,.12,0xdddddd,10.75,4.2,-3.2,g);const wb=new THREE.Mesh(new THREE.PlaneGeometry(5.2,3.2),screenMat(fc.tex));wb.position.set(10.67,4.2,-3.2);wb.rotation.y=-Math.PI/2;g.add(wb);
+  for(const dx of[0,6.6]){
+    box(7.6*(dx?.55:1),.2,1.9,0x8d6e4b,dx,1.5,-3.8,g);const w=7.6*(dx?.55:1);box(w,1.4,.1,0x6d5238,dx,.7,-2.9,g);box(.1,1.4,1.9,0x6d5238,dx-w/2+.05,.7,-3.8,g);box(.1,1.4,1.9,0x6d5238,dx+w/2-.05,.7,-3.8,g);
+    const mons=dx?[0]:[-2.3,0,2.3];for(const x of mons){const m=new THREE.Group();m.position.set(dx+x,1.6,-3.7);m.rotation.y=Math.PI;box(.6,.08,.4,0x222,0,.04,0,m);box(.12,.5,.12,0x222,0,.3,0,m);box(1.9,1.15,.1,0x15181f,0,1.05,0,m);const s=new THREE.Mesh(new THREE.PlaneGeometry(1.74,.99),screenMat(dx?fc.tex:dash.tex));s.position.set(0,1.05,.056);m.add(s);g.add(m)}
+    box(1.1,.12,1.0,0x222a3a,dx,.9,-5.85,g);box(1.1,1.2,.12,0x222a3a,dx,1.6,-6.4,g);cyl(.08,.08,.8,0x444,dx,.45,-5.85,g);cyl(.55,.55,.07,0x333,dx,.05,-5.85,g)}
+  for(const z of[-6.2,-4.2]){box(1.4,5,1.4,0x151a24,-10,2.5,z,g);for(let i=0;i<16;i++){const col=[0x00ff6a,0x00ff6a,0xffb300,0x00b0ff][i%4];ledList.push(box(.12,.08,.04,col,-9.3,.8+i*.27,z+(i%2?.3:-.3),g,{e:col,cs:false}))}}
+  plant(g,9.6,5.2);plant(g,-9.4,5.2);box(2.8,.5,1,0x3c5a88,-6.6,.45,5.4,g);box(2.8,.8,.25,0x3c5a88,-6.6,.95,5.8,g)
+})();
+
+/* ===== STREET (bank & kantor) ===== */
+function buildStreet(name,kind){
+  const g=mkEnv(name);
+  const grass=new THREE.Mesh(new THREE.PlaneGeometry(160,100),new THREE.MeshStandardMaterial({map:studTex(0x4f9d3a,[80,50]),roughness:.9}));grass.rotation.x=-Math.PI/2;grass.position.set(0,-.02,-20);grass.receiveShadow=true;g.add(grass);
+  const sw=new THREE.Mesh(new THREE.PlaneGeometry(70,10),new THREE.MeshStandardMaterial({map:checkTex(0xd7d2c8,0xc6c1b6,[35,5]),roughness:.7}));sw.rotation.x=-Math.PI/2;sw.position.set(0,0,1.2);sw.receiveShadow=true;g.add(sw);
+  box(160,.04,8,0x2b2d31,0,0,10.8,g,{cs:false});for(let x=-76;x<80;x+=6)box(2.6,.05,.25,0xffd54f,x,.03,10.8,g,{cs:false});box(160,.14,.3,0x999,0,.07,6.6,g);
+  if(kind==='bank'){
+    box(34,12,5,0xe9e3d3,0,6,-9,g);for(let i=-5;i<=5;i++)box(1,9,1,0xf6f2e6,i*2.7,4.5,-5.6,g,{r:.3});box(30,.8,4,0xd8d1bd,0,9.2,-6.6,g);
+    const sh=new THREE.Shape();sh.moveTo(-15,0);sh.lineTo(15,0);sh.lineTo(0,3.5);sh.lineTo(-15,0);const pm=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:1.2,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xe3dcc8,roughness:.5}));pm.position.set(0,9.6,-7.2);pm.castShadow=true;g.add(pm);
+    for(let i=0;i<3;i++)box(26-i*3,.35,3.2-i*.5,0xcfc8b4,0,.18+i*.35,-3.6+i*.3,g);
+    box(5,4.2,.3,0x1b2b3a,0,2.4,-4.8,g,{m:.4,r:.2});box(5.4,.3,.5,0xc9a227,0,4.6,-4.7,g,{m:.7,r:.3});box(.1,4.2,.4,0xc9a227,0,2.4,-4.7,g,{m:.7,r:.3});
+    const sg=ctex(768,128,(c,w,h)=>{c.fillStyle='#0d2b5a';c.fillRect(0,0,w,h);c.fillStyle='#e8c86a';c.font='bold 70px Fredoka,sans-serif';c.textAlign='center';c.fillText('BANK SENTRAL',w/2,92)}).tex;const sp=new THREE.Mesh(new THREE.PlaneGeometry(9,1.5),screenMat(sg));sp.position.set(0,10.8,-5.99);g.add(sp);
+    for(const x of[-12,12]){cyl(.1,.12,9,0xbbb,x,4.5,2.6,g);const fl=ctex(128,80,(c,w,h)=>{c.fillStyle='#d32f2f';c.fillRect(0,0,w,h/2);c.fillStyle='#fff';c.fillRect(0,h/2,w,h/2)}).tex;const fp=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4),new THREE.MeshBasicMaterial({map:fl,side:THREE.DoubleSide}));fp.position.set(x+1.1,8.2,2.6);g.add(fp)}
+  }else if(kind==='atm'){
+    box(30,9,1,0xe8dcc0,0,4.5,-4.7,g);box(32,.6,1.6,0x34495e,0,9.2,-4.5,g);for(const x of[-9,-6,6,9])for(const y of[2.5,6])box(1.8,1.8,.12,0x7fb8e6,x,y,-4.15,g,{e:0x1a4a7a,ei:.4});for(const x of[-7,-4.5,4.8,7])box(1.3,.8,1,0x2f7d3a,x,.4,-3.4,g)
+  }else{
+    box(34,9,5,0xf1f3f6,0,4.5,-8,g);box(34,1,5.4,0x0d47a1,0,9.3,-8,g);box(22,4.2,.3,0x1b3a5c,-4,3.2,-5.4,g,{m:.3,r:.15,e:0x0a2a4a,ei:.5});for(let i=0;i<7;i++)box(.12,4.2,.4,0xcfd8dc,-14.5+i*3.0,3.2,-5.3,g);
+    box(7,4.2,.4,0x607d8b,12.5,2.1,-5.3,g,{m:.5});for(let i=0;i<8;i++)box(6.8,.08,.45,0x455a64,12.5,.4+i*.5,-5.27,g,{cs:false});
+    const sg=ctex(512,160,(c,w,h)=>{c.fillStyle='#0d47a1';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 100px Fredoka,sans-serif';c.textAlign='center';c.fillText('PT SSI',w/2,112)}).tex;const sp=new THREE.Mesh(new THREE.PlaneGeometry(7,2.2),screenMat(sg));sp.position.set(-4,7.4,-5.28);g.add(sp);
+    box(34,.06,12,0x3a3d42,0,.01,3.2,g,{cs:false}).position.set(0,.02,2);for(let i=0;i<8;i++)box(.15,.04,3.4,0xffffff,-14+i*4,.06,3.6,g,{cs:false});
+    cyl(.1,.12,9,0xbbb,-17,4.5,-2,g);const fl=ctex(128,80,(c,w,h)=>{c.fillStyle='#d32f2f';c.fillRect(0,0,w,h/2);c.fillStyle='#fff';c.fillRect(0,h/2,w,h/2)}).tex;const fp=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4),new THREE.MeshBasicMaterial({map:fl,side:THREE.DoubleSide}));fp.position.set(-15.9,8.2,-2);g.add(fp)}
+  function tree(x,z,s=1){const t=new THREE.Group();t.position.set(x,0,z);box(.5*s,2.2*s,.5*s,0x7b4a26,0,1.1*s,0,t);box(2.4*s,1.6*s,2.4*s,0x2e8b3e,0,2.9*s,0,t);box(1.7*s,1.3*s,1.7*s,0x3fae52,0,4.1*s,0,t);box(1*s,.9*s,1*s,0x49c25f,0,5*s,0,t);g.add(t)}
+  [[-22,-10],[22,-10],[-30,-4],[30,-3],[-38,-12],[40,-10],[-16,4.5],[16,4.5]].forEach((p,i)=>tree(p[0],p[1],.9+(i%3)*.15));
+  for(const x of[-11,-3,5,13]){cyl(.08,.1,4.5,0x455a64,x,2.25,6.2,g);box(.9,.18,.4,0xfff3c4,x+.3,4.5,6.2,g,{e:0xfff3c4,cs:false})}
+  g.userData.clouds=[];for(let i=0;i<7;i++){const c=new THREE.Group();c.position.set(-70+i*24,22+(i%3)*4,-45-(i%2)*15);for(let j=0;j<4;j++)box(5+j%2*2,2,3.5,0xffffff,j*3.2-4,j%2,0,c,{cs:false,e:0xdde8ff,ei:.35});g.add(c);g.userData.clouds.push(c)}
+  return g}
+buildStreet('bankExt','bank');buildStreet('yard','office');
+
+/* ===== BANK INTERIOR ===== */
+(function(){
+  const g=mkEnv('bankInt');interior(g,0xe9e2d0,0xd9d1bb,0x4a3f33,0x2e2620);
+  box(8,1.3,.3,0x0d2b5a,0,6.6,-7.9,g);const t=ctex(1024,160,(c,w,h)=>{c.fillStyle='#0d2b5a';c.fillRect(0,0,w,h);c.fillStyle='#e8c86a';c.font='bold 72px Fredoka,sans-serif';c.textAlign='center';c.fillText('BANK SENTRAL · LOKET KAS BESAR',w/2,100)}).tex;const p=new THREE.Mesh(new THREE.PlaneGeometry(10,1.5),screenMat(t));p.position.set(0,6.6,-7.7);g.add(p);
+  for(const x of[-8,8])for(const z of[-6,0,5])box(1,9,1,0xf0eadb,x,4.5,z,g,{r:.3});
+  box(14,1.5,2.2,0x5d4037,0,.75,-3.3,g,{r:.4});box(14.2,.15,2.4,0x2e2620,0,1.55,-3.3,g,{r:.3});const gl=boxm(14,2.2,.08,glassMat(),0,0,0,g);gl.position.set(0,2.7,-2.3);
+  for(const x of[-4.5,0,4.5])box(.2,2.2,.12,0x888,x,2.7,-2.3,g);
+  const qn=ctex(256,128,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);c.fillStyle='#ff5252';c.font='bold 80px monospace';c.textAlign='center';c.fillText('A-017',w/2,92)}).tex;const qp=new THREE.Mesh(new THREE.PlaneGeometry(2,1),screenMat(qn));qp.position.set(-6,5.4,-7.7);g.add(qp);
+  const ck=ctex(256,256,(c,w,h)=>{c.fillStyle='#fff';c.beginPath();c.arc(128,128,120,0,7);c.fill();c.strokeStyle='#111';c.lineWidth=8;c.stroke();c.lineWidth=10;c.beginPath();c.moveTo(128,128);c.lineTo(128,50);c.moveTo(128,128);c.lineTo(180,150);c.stroke()}).tex;const cp=new THREE.Mesh(new THREE.CircleGeometry(.9,32),new THREE.MeshBasicMaterial({map:ck}));cp.position.set(6,5.4,-7.7);g.add(cp);
+  for(const x of[-5,-3.4])for(let i=0;i<4;i++)g.add(makeBundle(0xd32f2f)).position.set(x+(i%2)*.55,1.72+Math.floor(i/2)*.17,-3.3);
+  for(const x of[-1.3,0,1.3])box(1.2,.9,.9,0x37474f,x,2.0,-4,g,{r:.5});
+  for(const x of[-10,10]){plant(g,x,-3);}for(const x of[-5,-2,2,5]){cyl(.06,.06,1.2,0x888,x,.6,4,g)}
+  box(2.5,.5,1,0x6d4c41,-8,.5,4.5,g);box(2.5,.8,.2,0x6d4c41,-8,1.1,5.0,g)
+})();
+
+/* ===== RUANG KASIR ===== */
+const cashObj={};
+(function(){
+  const g=mkEnv('cash');interior(g,0xd8dde3,0xc7ced6,0xeceff3,0x90a4ae);
+  box(22,.08,.5,0x0d47a1,0,3.2,-7.95,g,{cs:false});for(const x of[-10.5,-3,4,10.5])box(.5,.05,18,0xffc107,x,.03,-.5,g,{cs:false});box(22,.05,.4,0xffc107,0,.03,3,g,{cs:false});
+  const sg=ctex(512,128,(c,w,h)=>{c.fillStyle='#b71c1c';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 54px Fredoka,sans-serif';c.textAlign='center';c.fillText('RUANG KASIR · AREA TERBATAS',w/2,82)}).tex;const sp=new THREE.Mesh(new THREE.PlaneGeometry(8,2),screenMat(sg));sp.position.set(0,6,-7.95);g.add(sp);
+  // sorter
+  const S=new THREE.Group();S.position.set(-5,0,-5.8);g.add(S);box(2.8,1.4,1.5,0xb7c0cb,0,.7,0,S,{mat:metal(0xb7c0cb,.35,.7)});box(2.4,.3,1.3,0x37474f,0,1.55,-.05,S);box(1.4,.5,1,0x263238,-.4,1.9,-.1,S,{op:.9});
+  const sc=panelText(1.2,.8,512,320,(c,w,h)=>{c.fillStyle='#001a33';c.fillRect(0,0,w,h)});sc.position.set(.8,1.55,.77);S.add(sc);cashObj.sorterScr=sc.userData.t;
+  box(1,.7,.7,0x2e7d32,-.8,.5,.95,S,{op:.85});box(1,.7,.7,0xc62828,.5,.5,.95,S,{op:.85});box(.3,.12,.3,0x9c27b0,1.2,1.7,.5,S,{e:0xb388ff,ei:1.6,cs:false});box(1,1,1.4,0x78909c,-2.2,.5,0,S);
+  cashObj.sorter=S;
+  function drawSorter(a,b,msg){const t=cashObj.sorterScr,c=t.g;c.fillStyle='#001a33';c.fillRect(0,0,512,320);c.fillStyle='#00e5ff';c.font='bold 30px monospace';c.fillText('SORTER / COUNTER',20,40);c.font='26px monospace';c.fillStyle='#69f0ae';c.fillText('LAYAK  : '+a,20,110);c.fillStyle='#ff5252';c.fillText('REJECT : '+b,20,160);c.fillStyle='#fff';c.font='22px monospace';c.fillText(msg||'READY',20,240);t.tex.needsUpdate=true}
+  cashObj.drawSorter=drawSorter;drawSorter(0,0,'READY');
+  // meja kaset
+  box(5.2,.15,1.8,0xcfd8dc,3.3,1.5,-5.8,g,{mat:metal(0xcfd8dc,.3,.6)});for(const x of[.9,5.7])box(.15,1.5,1.7,0x78909c,x,.75,-5.8,g);
+  // meja admin + scanner
+  box(3,.15,1.4,0x8d6e4b,8.2,1.5,-1.4,g);box(.15,1.5,1.3,0x6d5238,6.8,.75,-1.4,g);box(.15,1.5,1.3,0x6d5238,9.5,.75,-1.4,g);
+  const scs=panelText(1.5,.9,512,300,(c,w,h)=>{c.fillStyle='#071a2c';c.fillRect(0,0,w,h)});const mon=new THREE.Group();mon.position.set(8.5,1.58,-1.7);mon.rotation.y=-Math.PI/2+.3;box(1.7,1.0,.08,0x15181f,0,.65,0,mon);scs.position.set(0,.65,.05);mon.add(scs);box(.12,.4,.12,0x222,0,.25,0,mon);g.add(mon);cashObj.scanScr=scs.userData.t;
+  cashObj.drawScan=(n,msg)=>{const t=cashObj.scanScr,c=t.g;c.fillStyle='#071a2c';c.fillRect(0,0,512,300);c.fillStyle='#00e5ff';c.font='bold 28px monospace';c.fillText('SCAN KASET',20,40);c.fillStyle='#fff';c.font='bold 80px monospace';c.fillText(n+' / 4',20,150);c.font='22px monospace';c.fillStyle='#69f0ae';c.fillText(msg||'Menunggu scan…',20,220);t.tex.needsUpdate=true};cashObj.drawScan(0);
+  // brankas dinding
+  const sf=new THREE.Group();sf.position.set(-10,0,0);g.add(sf);box(1.8,3.2,2.6,0x37474f,0,1.6,0,sf,{mat:metal(0x37474f,.4,.8)});box(.2,2.8,2.2,0x546e7a,.9,1.6,0,sf,{mat:metal(0x546e7a,.3,.9)});cyl(.4,.4,.15,0xcfd8dc,1.05,1.6,0,sf,{m:.9,r:.2}).rotation.z=Math.PI/2;
+  // pintu
+  const dr=new THREE.Group();dr.position.set(10.7,0,3);g.add(dr);box(.3,4.4,2.6,0x455a64,0,2.2,0,dr);box(.1,4,2.2,0x607d8b,-.15,2.0,0,dr,{m:.5});box(.1,.3,.5,0x00e676,-.22,2.2,.9,dr,{e:0x00e676,cs:false});
+  // cctv
+  for(const p of[[-10,8.2,-7.5],[10,8.2,-7.5],[10,8.2,6]]){const c=new THREE.Group();c.position.set(...p);box(.5,.3,.7,0xeeeeee,0,0,0,c);const l=box(.08,.08,.04,0xff1744,.15,.05,.36,c,{e:0xff1744,cs:false});ledList.push(l);c.rotation.y=p[0]<0?.6:-.6;g.add(c)}
+  // trolley
+  box(1.6,.1,1,0x607d8b,-1.5,.6,-1,g);for(const x of[-2.2,-.8])for(const z of[-1.4,-.6])cyl(.1,.1,.2,0x111,x,.3,z,g);box(.1,1,1,0x607d8b,-2.3,1.1,-1,g);
+  plant(g,-9.4,5.2)
+})();
+
+/* ===== ATM SITE ===== */
+const ATM={group:new THREE.Group(),pos:v3(0,0,-3.2),cas:[],upper:null,vault:null,opScr:null,mainScr:null,paper:null,key:null};
+const atmScr=ctex(512,384),opScr=ctex(512,384);
+function drawAtmScreen(mode,s1,s2){const g=atmScr.g,w=512,h=384;
+  if(mode==='work'){g.fillStyle='#3d2e00';g.fillRect(0,0,w,h);g.fillStyle='#ffd23f';g.font='bold 40px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.fillText('🛠 MAINTENANCE',w/2,170);g.font='28px Fredoka,Segoe UI,sans-serif';g.fillStyle='#fff';g.fillText('Sedang diisi petugas',w/2,230)}
+  else if(mode==='fault'){g.fillStyle='#4a0d0d';g.fillRect(0,0,w,h);g.fillStyle='#ff5252';g.font='bold 42px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.fillText('⚠ OUT OF SERVICE',w/2,150);g.fillStyle='#fff';g.font='28px Fredoka,Segoe UI,sans-serif';g.fillText(s1||'Saldo tunai hampir habis',w/2,220)}
+  else{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0b4fa8');gr.addColorStop(1,'#0a2b66');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='bold 46px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.fillText('ATM CENTER',w/2,120);g.font='30px Fredoka,Segoe UI,sans-serif';g.fillText('Silakan masukkan kartu Anda',w/2,210);g.fillStyle='#7dffa8';g.fillText('● IN SERVICE',w/2,300)}
+  atmScr.tex.needsUpdate=true}
+function drawOp(title,lines,hl,foot){const g=opScr.g,w=512,h=384;g.fillStyle='#04121f';g.fillRect(0,0,w,h);g.fillStyle='#0d47a1';g.fillRect(0,0,w,56);g.fillStyle='#fff';g.font='bold 28px monospace';g.textAlign='left';g.fillText(title,16,38);
+  (lines||[]).forEach((t,i)=>{g.fillStyle=i===hl?'#ffd23f':'#9ecbff';if(i===hl){g.fillRect(8,76+i*46,w-16,40);g.fillStyle='#04121f'}g.font='24px monospace';g.fillText((i===hl?'▶ ':'  ')+t,20,104+i*46)});
+  if(foot){g.fillStyle='#69f0ae';g.font='20px monospace';g.fillText(foot,16,h-18)}opScr.tex.needsUpdate=true}
+(function(){
+  const g=buildStreet('site','atm');
+  // ganti gedung: ATM berada di dinding kanopi
+  const A=ATM.group;A.position.copy(ATM.pos);g.add(A);
+  box(8,.3,3.4,0x14305c,0,5.5,-2.6,g);for(const x of[-3.7,3.7])box(.3,5.5,.3,0xcfd8dc,x,2.75,-1.1,g);
+  const sg=ctex(512,128,(c,w,h)=>{c.fillStyle='#0d2b5a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 62px Fredoka,sans-serif';c.textAlign='center';c.fillText('ATM CENTER 24 JAM',w/2,82)}).tex;const sgp=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),screenMat(sg));sgp.position.set(0,6.4,-1.52);g.add(sgp);box(6.2,1.7,.2,0x0d2b5a,0,6.4,-1.66,g);
+  box(7,5,.3,0x14305c,0,2.9,-4.1,g);
+  const body=0x2f4a7d,dark=0x161c2c;
+  // badan atas berongga
+  box(2.4,.1,1.5,dark,0,1.6,0,A);box(2.4,1.95,.1,body,0,2.575,-.7,A);box(.1,1.95,1.5,body,-1.15,2.575,0,A);box(.1,1.95,1.5,body,1.15,2.575,0,A);box(2.4,.14,1.56,0x4d6ea8,0,3.55,0,A);
+  // panel operator (di dalam)
+  box(1.5,1.2,.12,0x10151f,0,2.6,-.5,A);const ops=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.9),screenMat(opScr.tex));ops.position.set(0,2.65,-.43);A.add(ops);
+  for(let i=0;i<4;i++)box(.28,.1,.06,i===1?0xffb300:0x9aa7bb,-.45+i*.3,2.15,-.42,A,{e:i===1?0xff6f00:0,ei:.8});
+  const sl=box(.5,.04,.05,0x000,.2,1.95,-.36,A);
+  const paper=box(.46,.012,.3,0xffffff,.2,1.93,-.4,A,{cs:false});paper.visible=false;ATM.paper=paper;
+  // pintu atas (engsel kanan)
+  const up=new THREE.Group();up.position.set(1.15,2.575,.75);A.add(up);ATM.upper=up;box(2.3,1.95,.1,body,-1.15,0,0,up);
+  box(1.5,1.1,.05,0x0b0b0b,-1.15,.25,.07,up);const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.0),screenMat(atmScr.tex));scr.position.set(-1.15,.25,.1);up.add(scr);
+  box(2.0,.12,.5,0x4a5f8a,-1.15,-.55,.3,up);for(let i=0;i<12;i++)box(.16,.05,.16,0xd7dde8,-1.5+(i%3)*.35,-.46,.2+Math.floor(i/3)*.1,up,{cs:false});
+  box(.5,.2,.06,0x111,-1.9,.2,.07,up);box(.34,.03,.02,0x00ff6a,-1.9,.2,.1,up,{e:0x00ff6a,cs:false});box(1.2,.22,.06,0x111,-1.15,-.78,.07,up);box(1.0,.03,.02,0xffd23f,-1.15,-.78,.1,up,{e:0xffd23f,cs:false});
+  const lk=box(.12,.16,.06,0xc9a227,-2.1,-.7,.1,up,{m:.8,r:.3});up.userData.lock=lk;
+  // brankas bawah
+  box(2.4,1.4,.1,dark,0,.85,-.7,A);box(.1,1.4,1.5,dark,-1.15,.85,0,A);box(.1,1.4,1.5,dark,1.15,.85,0,A);box(2.4,.1,1.5,0x24304d,0,.1,0,A);
+  const vd=new THREE.Group();vd.position.set(-1.1,.85,.78);A.add(vd);ATM.vault=vd;box(2.2,1.4,.14,0x4a5160,1.1,0,0,vd,{mat:metal(0x4a5160,.35,.85)});box(2.0,1.2,.04,0x586174,1.1,0,.09,vd,{mat:metal(0x586174,.3,.9)});
+  const dial=cyl(.2,.2,.08,0xcfd8dc,1.6,0,.15,vd,{m:.9,r:.2,seg:24});dial.rotation.x=Math.PI/2;box(.05,.16,.04,0xd50000,1.6,.1,.2,vd);box(.12,.5,.1,0xcfd8dc,1.95,-.3,.14,vd,{m:.9});const vk=box(.12,.16,.06,0xc9a227,.4,-.2,.14,vd,{m:.8,r:.3});vd.userData.lock=vk;
+  // kaset lama
+  const spots=[[-.55,1.15],[-.55,.55],[.55,1.15],[.55,.55]];const labs=['C1 100K','C2 100K','C3 50K','C4 50K'],cols=[0xc62828,0xc62828,0x1565c0,0x1565c0];
+  ATM.cas=spots.map((p,i)=>{const c=makeCassette(0x546e7a,labs[i]);c.position.set(p[0],p[1],0);c.userData.slot=v3(p[0],p[1],0);A.add(c);return c});
+  ATM.colors=cols;ATM.labels=labs;
+  // modem kecil di dinding (dekor)
+  const md=new THREE.Group();md.position.set(3.6,1.8,-3.95);g.add(md);box(1.1,.55,.3,0x232a38,0,0,0,md);for(let i=0;i<3;i++)box(.1,.1,.04,0x00e676,-.3+i*.22,0,.17,md,{e:0x00e676,cs:false})
+})();
+function drawStarter(){drawAtmScreen('fault','Saldo tunai hampir habis');drawOp('SUPERVISOR',['(panel tertutup)'],-1)}
+
+/* ---------- env tick ---------- */
+ticks.push(dt=>{ledList.forEach((l,i)=>{l.material.emissiveIntensity=Math.sin(tAll*3+i*1.7)>.85?.1:1});for(const k in ENV){const c=ENV[k].userData.clouds;if(c&&ENV[k].visible)c.forEach(m=>{m.position.x+=dt*.8;if(m.position.x>90)m.position.x=-90})}});
+function envTick(dt){for(const f of ticks)f(dt)}
+setInterval(()=>{if(ENV.mon.visible)drawDash()},400);
+
+/* ---------- ENGINE ---------- */
+const tasks=[];
+function tween(dur,fn,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2){return new Promise(res=>{let t=0;tasks.push({upd(dt){t+=dt;const k=Math.min(1,t/dur);fn(ease(k));if(k>=1){res();return true}return false}})})}
+function faceDir(c,d,dt,rate=10){const a=Math.atan2(d.x,d.z);let diff=a-c.rotation.y;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;c.rotation.y+=diff*Math.min(1,rate*dt)}
+function walk(c,to,speed=3.4){return new Promise(res=>{const t=to.clone();t.y=c.position.y;tasks.push({upd(dt){const d=t.clone().sub(c.position);d.y=0;const L=d.length();if(L<.08){c.userData.walking=false;res();return true}d.normalize();c.position.addScaledVector(d,Math.min(L,speed*dt));faceDir(c,d,dt);c.userData.walking=true;return false}})})}
+async function walkPath(c,pts,speed){for(const p of pts)await walk(c,p,speed)}
+function face(c,p){c.rotation.y=Math.atan2(p.x-c.position.x,p.z-c.position.z)}
+const ADIR=v3(0,0,-1);
+const cam={pos:v3(),look:v3(),gp:v3(),gl:v3(),drag:0,dragP:0,zoom:1};
+function shot(px,py,pz,lx,ly,lz,snap){cam.gp.set(px,py,pz);cam.gl.set(lx,ly,lz);if(snap){cam.pos.copy(cam.gp);cam.look.copy(cam.gl)}}
+const SH={
+  roomWide:[6.5,4.6,6.5,0,2.4,-3],roomOff:[4.6,5.9,1.8,0,2.0,-4.9],roomScr:[0,3.8,2.6,0,4.4,-7.5],
+  siteWide:[13,6,16,-2,1.5,2],siteAtm:[1.8,5.4,6.4,1.0,1.7,-2.4],siteModem:[7.6,3.1,3.6,3.4,1.7,-3.2],siteVan:[-1,3.6,15,-6,1.2,8],siteIn:[2.6,4.2,2.4,.4,1.7,-3],siteTek:[8,3.4,13,6.5,1.2,8]
+};
+function goShot(n,snap){shot(...SH[n],snap)}
+const keys={};let control=false;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'||e.code==='Enter'){if(nextRes){e.preventDefault();const r=nextRes;nextRes=null;r()}else if(typing){e.preventDefault();typing()}}
+  if(/^Digit[1-4]$/.test(e.code)&&optRes){const b=$('#opts').children[+e.code.slice(5)-1];b&&b.click()}});
+addEventListener('keyup',e=>{keys[e.code]=false});
+let dragging=false,lx=0,ly=0;const cv=$('#c');
+cv.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!dragging)return;cam.drag-=(e.clientX-lx)*.005;cam.dragP=Math.max(-2,Math.min(4,cam.dragP+(e.clientY-ly)*.02));lx=e.clientX;ly=e.clientY});
+cv.addEventListener('pointerup',()=>dragging=false);
+cv.addEventListener('wheel',e=>{cam.zoom=Math.max(.55,Math.min(1.6,cam.zoom+e.deltaY*.001));e.preventDefault()},{passive:false});
+let G=null; // game state
+let player=null,envName='room';
+const bounds={room:[-8,8,-2.3,6],site:[-14,14,-1.2,7]};
+let tAll=0;
+function update(dt){
+  tAll+=dt;
+  for(let i=tasks.length-1;i>=0;i--)if(tasks[i].upd(dt))tasks.splice(i,1);
+  // player control
+  if(control&&player){const f=cam.look.clone().sub(camera.position);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();const r=v3(-f.z,0,f.x);const m=v3();
+    if(keys.KeyW||keys.ArrowUp)m.add(f);if(keys.KeyS||keys.ArrowDown)m.sub(f);if(keys.KeyD||keys.ArrowRight)m.add(r);if(keys.KeyA||keys.ArrowLeft)m.sub(r);
+    if(m.lengthSq()>0){m.normalize();player.position.addScaledVector(m,3.6*dt);const b=bounds[envName];player.position.x=Math.max(b[0],Math.min(b[1],player.position.x));player.position.z=Math.max(b[2],Math.min(b[3],player.position.z));faceDir(player,m,dt);player.userData.walking=true}else player.userData.walking=false}
+  // characters
+  for(const c of chars){const u=c.userData,p=u.parts;
+    if(u.seated){p.legL.rotation.x=p.legR.rotation.x=-Math.PI/2;const a=-1.35+(u.typing?Math.sin(tAll*14)*.05:0);p.armL.rotation.x=a;p.armR.rotation.x=a+(u.typing?Math.sin(tAll*11)*.06:0)}
+    else if(u.working){p.armL.rotation.x=-1.25+Math.sin(tAll*13)*.3;p.armR.rotation.x=-1.25+Math.cos(tAll*13)*.3;p.legL.rotation.x=p.legR.rotation.x=0}
+    else if(u.walking){u.ph+=dt*9;const s=Math.sin(u.ph)*.8;p.legL.rotation.x=s;p.legR.rotation.x=-s;if(u.carry){p.armL.rotation.x=p.armR.rotation.x=-1.2}else{p.armL.rotation.x=-s*.8;p.armR.rotation.x=s*.8}}
+    else{const k=Math.min(1,dt*10);p.legL.rotation.x+=(0-p.legL.rotation.x)*k;p.legR.rotation.x+=(0-p.legR.rotation.x)*k;const ta=u.carry?-1.2:0;p.armL.rotation.x+=(ta-p.armL.rotation.x)*k;p.armR.rotation.x+=(ta-p.armR.rotation.x)*k}
+  }
+  if(talkSprite.parent)talkSprite.position.y=3.95+Math.sin(tAll*6)*.08;
+  envTick(dt);
+  // camera
+  const k=1-Math.exp(-2.6*dt);cam.pos.lerp(cam.gp,k);cam.look.lerp(cam.gl,k);
+  const off=cam.pos.clone().sub(cam.look);off.applyAxisAngle(v3(0,1,0),cam.drag+Math.sin(tAll*.25)*.02);off.y+=cam.dragP;off.multiplyScalar(cam.zoom);camera.position.copy(cam.look).add(off);if(camera.position.y<.6)camera.position.y=.6;camera.lookAt(cam.look);
+}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt)}catch(e){console.error(e)}renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+
+/* ---------- UI ---------- */
+const dlg={el:$('#dlg'),spk:$('#spk'),txt:$('#txt'),opts:$('#opts'),next:$('#next')};
+let nextRes=null,optRes=null,typing=null;
+function setTalker(c){if(talkSprite.parent)talkSprite.parent.remove(talkSprite);if(c&&c.userData&&c.userData.parts){c.add(talkSprite);talkSprite.position.set(0,3.95,0)}}
+function who(w){if(!w)return{n:'📢 Narator',c:'#5c6370',ch:null};if(w.userData)return{n:w.userData.name,c:w.userData.color,ch:w};return{n:w.name,c:w.color,ch:null}}
+function showDlg(w,tone){const s=who(w);dlg.spk.textContent=s.n;dlg.spk.style.background=s.c;dlg.el.classList.add('on');dlg.el.classList.toggle('bad',tone==='bad');dlg.el.classList.toggle('good',tone==='good');setTalker(s.ch)}
+function typeText(text){return new Promise(res=>{dlg.txt.textContent='';let i=0,done=false;const fin=()=>{if(done)return;done=true;clearInterval(iv);dlg.txt.textContent=text;typing=null;res()};const iv=setInterval(()=>{i+=2;dlg.txt.textContent=text.slice(0,i);if(i%6===0)tone(520+Math.random()*80,.02,'square',.012);if(i>=text.length)fin()},20);typing=fin})}
+dlg.txt.addEventListener('click',()=>typing&&typing());
+function waitNext(label='Lanjut ▶'){return new Promise(res=>{dlg.next.textContent=label;dlg.next.classList.add('on');nextRes=()=>{dlg.next.classList.remove('on');sfx.click();res()}})}
+dlg.next.addEventListener('click',()=>{if(nextRes){const r=nextRes;nextRes=null;r()}});
+async function say(w,text,o={}){showDlg(w,o.tone);dlg.opts.classList.remove('on');dlg.opts.innerHTML='';await typeText(text);await waitNext(o.btn);setTalker(null)}
+function pick(labels){return new Promise(res=>{dlg.opts.innerHTML='';labels.forEach((t,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='<i>'+(i+1)+'</i><span></span>';b.lastChild.textContent=t;b.onclick=()=>{if(!optRes)return;const r=optRes;optRes=null;sfx.click();r({idx:i,btns:[...dlg.opts.children]})};dlg.opts.appendChild(b)});dlg.opts.classList.add('on');optRes=res})}
+function hideDlg(){dlg.el.classList.remove('on');setTalker(null)}
+function hud(){$('#score').textContent=G.score;$('#mist').textContent=G.mist}
+function pop(t,neg){const d=document.createElement('div');d.className='pop'+(neg?' neg':'');d.textContent=t;$('#hud').appendChild(d);setTimeout(()=>d.remove(),1300)}
+async function quiz(o){
+  // o: asker, q, correct, wrongs:[[text,fb]], ok, okBy
+  let tries=0;G.quizN++;
+  while(true){
+    const opts=shuffle([{t:o.correct,ok:true},...o.wrongs.map(w=>({t:w[0],fb:w[1]}))]).slice(0,4);
+    if(!opts.some(x=>x.ok)){opts[0]={t:o.correct,ok:true}}
+    showDlg(o.asker,null);dlg.opts.classList.remove('on');dlg.opts.innerHTML='';await typeText(o.q);
+    const r=await pick(opts.map(x=>x.t));const ch=opts[r.idx];
+    if(ch.ok){
+      r.btns[r.idx].classList.add('ok');sfx.ok();const pts=tries===0?100:tries===1?60:30;G.score+=pts;if(tries===0)G.first++;hud();pop('+'+pts);await sleep(750);
+      if(o.ok){await say(o.okBy||o.asker,o.ok,{tone:'good'})}
+      return}
+    r.btns[r.idx].classList.add('no');sfx.bad();tries++;G.mist++;hud();pop('✖ Salah',true);await sleep(700);
+    await say(o.asker,'Hmm, belum tepat. '+(ch.fb||'Coba pikirkan lagi.')+' Mari kita ulangi pertanyaannya.',{tone:'bad',btn:'Ulangi ↻'});
+  }
+}
+function banner(h,p){return new Promise(async res=>{const b=$('#banner');b.querySelector('h1').textContent=h;b.querySelector('p').textContent=p;b.classList.add('on');sfx.done();await sleep(2200);b.classList.remove('on');await sleep(500);res()})}
+function fade(on){$('#fade').style.opacity=on?1:0;return sleep(650)}
+function objective(t){$('#obj').textContent='🎯 '+t}
+function session(n,place){$('#sess').innerHTML='SESI <b>'+n+'</b>/4 · <span id="place">'+place+'</span>'}
+function prog(label,p){const e=$('#prog');if(label===null){e.classList.add('hide');return}e.classList.remove('hide');e.querySelector('.lb').textContent=label;e.querySelector('.bar i').style.width=Math.round(p*100)+'%'}
+function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.classList.remove('hide');setTimeout(()=>e.classList.add('hide'),ms)}
+
+/* ---------- SCENE / HELPERS ---------- */
+const bounds2={mon:[-8,8,-2.3,6],bankInt:[-8,8,0,6],cash:[-8,8,-1,6],yard:[-14,14,-1,7],bankExt:[-14,14,-1,7],site:[-14,14,-1.2,7]};
+Object.assign(bounds,bounds2);
+Object.assign(SH,{
+  monWide:[6.5,4.6,6.5,0,2.4,-3],monSari:[4.6,5.9,1.8,0,2.0,-4.9],monDash:[0,3.8,2.6,0,4.4,-7.5],monSched:[4.2,4.8,1.2,8,2.8,-4.5],monBoard:[4,4,.5,10.6,4.2,-3.2],
+  outWide:[13,6,16,-2,1.5,2],outCar:[-1,3.6,14,-6,1.2,8.4],outDoor:[6,3.6,10,0,2,-4],carRear:[-14,3.4,13.5,-8.4,1.4,8.4],
+  bankCounter:[0,4.8,6.5,0,2.2,-4.2],bankWide:[8,5.5,7,0,2.4,-3],
+  cashWide:[8,6,7.5,-1,2,-4],cashSort:[-3.5,5.2,2.5,-4.8,1.7,-5.6],cashTable:[3.3,4.8,.2,3.3,1.7,-5.8],cashScan:[8,4.5,2.5,5.5,1.8,-3.5],cashDoor:[-2,4,4.5,8,2,2],
+  siteWide:[13,6,16,-2,1.5,2],siteAtm:[1.8,5.0,6.4,1.0,1.7,-2.4],siteTop:[1.4,5.6,2.4,0,2.5,-3.2],siteVault:[3,4.2,1.8,-.3,1.1,-3],siteFull:[3,4.2,4.2,-.3,1.6,-3.2]
+});
+function setEnv(n){
+  envName=n;for(const k in ENV)ENV[k].visible=k===n;const indoor=n==='mon'||n==='bankInt'||n==='cash';roomLight.visible=indoor;
+  if(indoor){scene.background=new THREE.Color(n==='mon'?0x0d1626:0x1a1d24);scene.fog=null;hemi.intensity=.62;sun.intensity=.5;sun.position.set(6,16,8);roomLight.color.setHex(n==='bankInt'?0xfff2d0:0xdfeaff)}
+  else{const sk=ctex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4aa3ff');gr.addColorStop(1,'#d9f0ff');g.fillStyle=gr;g.fillRect(0,0,w,h)}).tex;scene.background=sk;scene.fog=new THREE.Fog(0xcfe8ff,70,170);hemi.intensity=.85;sun.intensity=1;sun.position.set(14,22,12)}
+  if(!indoor){}else LUX.visible=false}
+function clearChars(){for(const c of[...chars])rmChar(c)}
+function startScene(env,shotName,lux=false){clearChars();setEnv(env);LUX.visible=lux;if(lux)LUX.position.set(PARK.x,0,PARK.z);cam.drag=0;cam.dragP=0;cam.zoom=1;goShot(shotName,true);control=false;player=null}
+const Z=(asker,q,c,ws,ok,okBy)=>quiz({asker,q,correct:c,wrongs:ws.map(w=>Array.isArray(w)?w:[w,'Itu belum sesuai SOP custody PT SSI.']),ok,okBy});
+const clock=t=>{$('#clock').textContent='📅 '+t};
+const mkPlayer=()=>makeChar({name:'Andi (Kamu)',shirt:0x2d6cdf,pants:0x23283a,hair:0x2b1d12,tie:0xd62828,badge:1,tagColor:'#4fc3f7'});
+const mkSari=()=>makeChar({name:'Sari — Monitoring',shirt:0x7b3fe4,pants:0x2a2a3a,hair:0x1c1410,long:true,headset:true,tagColor:'#b388ff',skin:0xf0c09a});
+const mkDimas=()=>makeChar({name:'Dimas — Scheduler',shirt:0x00897b,pants:0x263238,hair:0x222222,tie:0xffffff,tagColor:'#4db6ac'});
+const mkRina=()=>makeChar({name:'Rina — Kasir',shirt:0x2e7d32,pants:0x263238,hair:0x2a1a10,long:true,badge:1,tagColor:'#81c784',skin:0xf0c09a});
+const mkBudi=()=>makeChar({name:'Budi — Admin',shirt:0xeceff1,pants:0x37474f,hair:0x1a1a1a,tie:0x1565c0,badge:1,tagColor:'#90caf9'});
+const mkJoko=()=>makeChar({name:'Joko — Security',shirt:0x1a237e,pants:0x10143a,cap:0x1a237e,badge:1,vest:0x263238,tagColor:'#9fa8da'});
+const mkEko=()=>makeChar({name:'Eko — Driver',shirt:0x607d8b,pants:0x263238,cap:0x37474f,tagColor:'#b0bec5'});
+const mkBima=()=>makeChar({name:'Bima — Custody',shirt:0x232a38,pants:0x1b212c,vest:0x3b4252,cap:0x111418,badge:1,tagColor:'#ffcc80'});
+const mkTeller=()=>makeChar({name:'Teller Bank',shirt:0xb71c1c,pants:0x263238,hair:0x2a1a10,long:true,tagColor:'#ef9a9a',skin:0xf0c09a});
+const mkSatpam=()=>makeChar({name:'Satpam Bank',shirt:0x455a64,pants:0x263238,cap:0x455a64,badge:1,tagColor:'#cfd8dc'});
+function carry(c,obj,pos=v3(0,1.15,1.3)){c.userData.carry=true;c.attach(obj);obj.rotation.set(0,0,0);const p0=obj.position.clone();return tween(.45,k=>obj.position.lerpVectors(p0,pos,k))}
+function sit(c){c.userData.seated=true;c.userData.typing=true;return c}
+const sparkGeo=new THREE.BoxGeometry(.07,.07,.07);
+function sparks(pos,n=6,col=0xffd23f){for(let i=0;i<n;i++){const m=new THREE.Mesh(sparkGeo,new THREE.MeshBasicMaterial({color:col}));m.position.copy(pos);scene.add(m);const v=v3((Math.random()-.5)*3,Math.random()*3+1,(Math.random()-.2)*3);let life=.7;tasks.push({upd(dt){life-=dt;v.y-=9*dt;m.position.addScaledVector(v,dt);if(life<=0){scene.remove(m);m.material.dispose();return true}return false}})}}
+const slide=(obj,z,d=.6)=>{const z0=obj.position.z;return tween(d,k=>{obj.position.z=z0+(z-z0)*k})};
+const turn=(o,axis,to,d=.9)=>{const a0=o.rotation[axis];sfx.door();return tween(d,k=>{o.rotation[axis]=a0+(to-a0)*k})};
+const wpos=o=>{const v=v3();o.getWorldPosition(v);return v};
+function boardCar(chs){return Promise.all(chs.map((c,i)=>walk(c,v3(PARK.x-.6+i*.5,0,PARK.z-2.1)))).then(()=>chs.forEach(c=>{c.visible=false}))}
+function spawnAtCar(c){c.visible=true;return addChar(c,PARK.x-.3,0,PARK.z-2.2,Math.PI)}
+async function loadItems(carriers,items){
+  goShot('carRear');const st=carStand();
+  await Promise.all(carriers.map((c,i)=>walk(c,v3(st.x,0,st.z+(i?1.1:-1.1)))));carriers.forEach(c=>face(c,v3(PARK.x,0,PARK.z)));
+  await openHatch(true);for(let i=0;i<items.length;i++){carriers[i%carriers.length].userData.carry=false;await moveTo(items[i],LUX,CARGO[i%4],.6,.5);items[i].scale.setScalar(.85)}await openHatch(false)}
+function keypad(code){return new Promise(res=>{const o=$('#kp'),d=$('#kpd'),grid=$('#kpg');o.classList.remove('hide');let v='';const upd=()=>{d.textContent=(v+'•'.repeat(code.length-v.length)).split('').join(' ')};upd();grid.innerHTML='';
+  const press=k=>{sfx.click();if(k==='C')v='';else if(k==='OK'){if(v===code){close();sfx.ok();res();return}sfx.bad();G.mist++;hud();pop('✖ Kode salah',true);v=''}else if(v.length<code.length)v+=k;upd()};
+  ['1','2','3','4','5','6','7','8','9','C','0','OK'].forEach(k=>{const b=document.createElement('button');b.className='btn';b.textContent=k;b.onclick=()=>press(k);grid.appendChild(b)});
+  const kd=e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Enter')press('OK');else if(e.key==='Backspace')press('C')};addEventListener('keydown',kd);
+  $('#kph').onclick=()=>toast('☎ Monitoring mengulang kode: '+code.split('').join(' '),4200);
+  function close(){o.classList.add('hide');removeEventListener('keydown',kd)}})}
+const showRcpt=t=>{const e=$('#rcpt');e.querySelector('pre').textContent=t;e.classList.remove('hide')};const hideRcpt=()=>$('#rcpt').classList.add('hide');
+function genList(){const idx=shuffle([...Array(12).keys()]).slice(0,5);const L=[];for(let i=0;i<12;i++){const daily=rand([8,10,12,15]);const flag=idx.includes(i);const d=flag?1.6+Math.random()*.8:3.2+Math.random()*5;const bal=Math.round(daily*d);L.push({id:'ATM-'+(2000+i*53+Math.floor(Math.random()*40)),loc:LOCS[i],daily,bal,days:bal/daily,flag})}return L}
+
+/* ================= SESI 1 ================= */
+async function sec1(){
+  const L=G.list,F=L.filter(a=>a.flag),A0=F[0];G.stage='alert';drawDash();drawFc();
+  startScene('mon','monWide');clock('H-2 · 08:30');session(1,'Ruang Monitoring & Scheduler');objective('Cari tahu ATM yang akan habis & buat rencana pengisian');
+  const sari=sit(addChar(mkSari(),0,0,-5.8,0)),dim=sit(addChar(mkDimas(),6.6,0,-5.8,0));player=addChar(mkPlayer(),0,0,1.2,Math.PI);
+  $('#hud').classList.remove('hide');await fade(false);await banner('SESI 1','Monitoring · Scheduler · Perencanaan H-2');
+  await say(null,'Pagi hari di ruang monitoring PT SSI. Kamu, Andi, koordinator Custody, ingin memastikan tidak ada ATM yang kehabisan uang tunai. Dashboard menyala di dinding…');
+  control=true;goShot('monSari');
+  await Z(null,'💬 Apa yang kamu tanyakan ke petugas monitoring?','"Selamat pagi Bu Sari, ATM mana saja yang diprediksi habis uang dalam 2 hari ke depan?"',[['"Bu, kopi saya mana ya?"','Fokus kita memantau saldo ATM, bukan kopi.'],['"Tolong matikan semua alarm di dashboard."','Alarm tidak boleh dimatikan, justru harus ditindaklanjuti.'],['"Berapa jumlah nasabah hari ini?"','Yang kita butuhkan adalah kondisi saldo tunai ATM.']]);
+  sfx.alarm();goShot('monDash');
+  await say(sari,`Pagi, Pak Andi. Di dashboard ada ${F.length} ATM berstatus LOW CASH: ${F.slice(0,3).map(a=>a.id).join(', ')}, dan lainnya. Estimasi saldo habis kurang dari 2 hari.`);
+  goShot('monSari');
+  await Z(sari,'Indikator apa di dashboard yang menandakan ATM berisiko kehabisan uang?','Status LOW CASH: sisa saldo kaset rendah dan estimasi habis ≤ 2 hari',[['Warna dinding ruangan monitoring','Warna ruangan tidak ada hubungannya dengan saldo ATM.'],['Jumlah mobil di tempat parkir','Itu tidak berkaitan dengan kondisi tunai ATM.'],['Suhu ruangan server','Suhu server bukan indikator saldo tunai.']],'Betul. Karena itu saya sorot lima ATM tersebut.');
+  goShot('monSched');
+  await say(dim,'Halo Pak Andi. Saya Dimas, scheduler. Dari alarm tadi saya buatkan prediksi kebutuhan uang dan jadwal pengisian.');
+  await Z(dim,'Data apa yang saya butuhkan untuk membuat prediksi pengisian yang akurat?','Rata-rata penarikan harian, sisa saldo kaset, dan faktor hari (gajian, akhir pekan, libur)',[['Hanya warna dan merek mesin ATM','Merek tidak menentukan kebutuhan uang tunai.'],['Jumlah petugas security di kantor','Itu tidak mempengaruhi prediksi penarikan.'],['Nama jalan lokasi ATM saja','Lokasi membantu, tetapi tanpa data penarikan dan saldo prediksi tidak bisa dibuat.']],'Tepat. Data itu sudah masuk ke sistem forecast.');
+  goShot('monBoard');
+  const rd=Math.round(A0.days);
+  await Z(dim,`${A0.id} (${A0.loc}) sisa saldo Rp ${A0.bal} juta dengan rata-rata penarikan Rp ${A0.daily} juta per hari. Kira-kira habis dalam berapa hari?`,`±${rd} hari`,[[`±1 hari`,'Sisa saldo dibagi penarikan harian hasilnya sekitar 2 hari.'],[`±4 hari`,'Hitung ulang: saldo ÷ penarikan harian.'],[`±6 hari`,'Itu terlalu lama, saldo sudah menipis.']].filter(w=>w[0]!==`±${rd} hari`),`Betul, ${A0.bal} ÷ ${A0.daily} ≈ ${A0.days.toFixed(1)} hari. Makanya masuk daftar prioritas.`);
+  const sum=F.reduce((s,a)=>s+a.daily,0),base=sum*7,need=Math.round(base*1.1);G.need=need;
+  await Z(dim,`Total penarikan harian ke-${F.length} ATM prioritas Rp ${sum} juta. Kebutuhan 7 hari ditambah buffer 10%. Berapa dana yang kita minta?`,`Rp ${need} juta`,[[`Rp ${base} juta`,'Itu kebutuhan 7 hari tanpa buffer 10%.'],[`Rp ${sum} juta`,'Itu hanya kebutuhan 1 hari.'],[`Rp ${base*2} juta`,'Terlalu besar, uang menganggur adalah biaya.']],'Betul. Permintaan dana saya ajukan ke Bank Sentral hari ini.');
+  await Z(dim,'Mengapa dana diisi dengan tambahan buffer?','Mengantisipasi lonjakan penarikan (gajian, libur) supaya tidak cash out',[['Supaya uang di ATM tidak pernah habis selamanya','Buffer tidak menjamin selamanya, hanya mengantisipasi lonjakan.'],['Agar kaset terlihat penuh dan rapi','Tujuannya bukan estetika.'],['Karena aturan pajak bank','Tidak ada kaitannya dengan pajak.']]);
+  await Z(dim,'Bagaimana jadwal pengisian yang saya susun?','H-2: prediksi dan permintaan dana. H-1: ambil uang di Bank Sentral, sortir, siapkan kaset, lalu isi ATM',[['H-2: langsung isi ATM tanpa uang dari bank','Uang harus lebih dulu diambil dan disiapkan.'],['H: isi ATM setelah uang habis','Pengisian harus dilakukan sebelum ATM habis.'],['H-1: hanya membuat laporan','H-1 adalah hari eksekusi, bukan sekadar laporan.']],'Betul. Jadwal sudah saya kirim ke tim kasir, admin, security, dan custody.');
+  await Z(sari,'Siapa yang berangkat ke Bank Sentral di H-1 untuk mengambil uang?','Petugas kasir dan admin, dikawal petugas security',[['Hanya driver sendirian','Pengambilan uang harus oleh petugas berwenang dengan pengawalan.'],['Nasabah yang membutuhkan uang','Nasabah tidak dilibatkan.'],['Tim IT ruang server','Tim IT tidak menangani uang.']],'Siap. Tiket dan surat tugas saya buat sekarang.');
+  G.stage='plan';goShot('monDash');sfx.ring();
+  await say(sari,'Tiket pengisian dan jadwal H-1 sudah masuk dashboard. Besok pagi tim berangkat ke Bank Sentral. Terima kasih, Pak Andi!');
+  hideDlg();control=false;await fade(true)}
+
+/* ================= SESI 2 ================= */
+async function sec2(){
+  startScene('yard','outWide',true);clock('H-1 · 07:30');session(2,'Perjalanan ke Bank Sentral');objective('Siapkan tim, ambil uang di Bank Sentral, bawa pulang dengan aman');
+  const rina=addChar(mkRina(),-10,0,-3.5,Math.PI/2+.5),budi=addChar(mkBudi(),-11.4,0,-3.2,Math.PI/2+.3),joko=addChar(mkJoko(),-12.6,0,-3.6,Math.PI/2),eko=addChar(mkEko(),PARK.x+.5,0,PARK.z-2.3,Math.PI);
+  player=addChar(mkPlayer(),-8,0,-1.5,-Math.PI/2);
+  await fade(false);await banner('SESI 2','Pengambilan Uang di Bank Sentral · H-1');
+  await Promise.all([walk(rina,v3(-5.5,0,1)),walk(budi,v3(-6.9,0,1.3)),walk(joko,v3(-8.1,0,.7))]);face(rina,player.position);face(budi,player.position);face(joko,player.position);goShot('outCar');control=true;
+  await say(budi,'Selamat pagi, Pak Andi. Hari ini tim kasir, admin, dan security berangkat ke Bank Sentral untuk mengambil dana pengisian ATM.');
+  await Z(budi,'Dokumen apa yang harus saya siapkan sebelum berangkat ke bank?','Surat permintaan dana, surat tugas, dan identitas petugas',[['Hanya kartu member toko','Dokumen resmi diperlukan untuk penarikan dana.'],['Tidak perlu dokumen, cukup seragam','Tanpa dokumen resmi bank tidak akan menyerahkan uang.'],['Fotokopi rapor dan ijazah','Tidak relevan dengan pengambilan dana.']],'Sudah saya masukkan ke map, Pak.');
+  await Z(joko,'Sebagai security, apa yang saya cek sebelum kendaraan berangkat?','Kondisi kendaraan, alat komunikasi, rute, dan lapor posisi ke monitoring',[['Cukup memastikan tangki bensin penuh saja','Pengecekan keamanan jauh lebih luas dari bahan bakar.'],['Tidak ada yang dicek, langsung jalan','SOP mewajibkan pengecekan sebelum membawa uang.'],['Memberi tahu semua orang rute dan waktunya','Informasi rute bersifat rahasia, hanya untuk pihak berwenang.']],'Siap, semua beres. Kami berangkat.');
+  hideDlg();control=false;objective('Tim berangkat menuju Bank Sentral');
+  await boardCar([rina,budi,joko,eko]);await drive(LUX,60,3.4);await fade(true);
+  // --- bank exterior
+  startScene('bankExt','outWide',true);LUX.position.set(-45,0,PARK.z);await fade(false);
+  await drive(LUX,PARK.x,3.2,-45);
+  const jk=spawnAtCar(mkJoko()),rn=spawnAtCar(mkRina()),bd=spawnAtCar(mkBudi());rn.position.x+=.7;bd.position.x+=1.4;jk.position.x-=.7;
+  const st=addChar(mkSatpam(),5,0,-2.4,Math.PI);
+  await say(null,'Luxio hitam tiba di Bank Sentral. Security turun lebih dulu untuk mengamankan area sebelum kasir dan admin masuk.');
+  goShot('outDoor');control=false;
+  await walk(jk,v3(-1.4,0,1.8));face(jk,v3(0,0,6));await Promise.all([walk(rn,v3(.2,0,-1.2)),walk(bd,v3(1.6,0,-1.2))]);
+  await Z(jk,'Selama kasir dan admin berjalan masuk ke bank, apa tugas security?','Mengamankan sekitar kendaraan dan mengawal petugas sampai loket',[['Menunggu di dalam mobil sambil mendengarkan musik','Security wajib siaga mengawal, bukan bersantai.'],['Meninggalkan petugas lalu berkeliling','Petugas yang membawa uang harus selalu dikawal.'],['Mengambil uang sendiri tanpa kasir','Pengambilan uang dilakukan petugas kasir dan admin.']],'Siap, saya kawal sampai loket kas.');
+  hideDlg();await fade(true);
+  // --- bank interior
+  startScene('bankInt','bankWide');clock('H-1 · 08:15');
+  const tel=addChar(mkTeller(),0,0,-5.1,0),rn2=addChar(mkRina(),-1.4,0,3,Math.PI),bd2=addChar(mkBudi(),.3,0,3,Math.PI),jk2=addChar(mkJoko(),2.2,0,3.2,Math.PI);
+  const sat=addChar(mkSatpam(),7,0,3,-Math.PI/2);player=addChar(mkPlayer(),4,0,3.5,Math.PI);
+  const bags=[makeBag(0xd32f2f),makeBag(0xd32f2f),makeBag(0x1565c0),makeBag(0x1565c0)];bags.forEach((b,i)=>{b.position.set(-1.8+i*1.2,1.65,-3.3);ENV.bankInt.add(b)});bags.forEach(b=>b.visible=false);
+  await fade(false);goShot('bankCounter');control=true;
+  await Promise.all([walk(rn2,v3(-.9,0,-1.2)),walk(bd2,v3(.6,0,-1.2)),walk(jk2,v3(2.4,0,-.4))]);face(rn2,tel.position);face(bd2,tel.position);face(jk2,v3(0,0,5));
+  await say(bd2,'Selamat pagi, kami dari PT SSI. Ini surat permintaan dana dan surat tugas kami. Mohon diproses.');
+  await say(tel,'Selamat pagi. Dokumen sudah saya verifikasi. Dana akan saya siapkan dan saya serahkan dalam ikatan tersegel.');
+  bags.forEach(b=>{b.visible=true});sfx.ok();
+  await Z(rn2,'Saat menerima uang dari teller, apa yang harus saya periksa?','Jumlah ikatan dan nilainya, segel/pita bank utuh, serta kesesuaian dengan dokumen',[['Cukup lihat sampulnya bagus atau tidak','Pemeriksaan harus mencakup jumlah, segel, dan dokumen.'],['Langsung dimasukkan ke tas tanpa dilihat','Uang wajib dicek di tempat sebelum meninggalkan loket.'],['Menghitung ulang uang sambil jalan di parkiran','Pengecekan dilakukan di loket, bukan di area publik.']],'Sudah saya cocokkan. Jumlah dan segel sesuai dokumen.');
+  await Z(bd2,'Siapa yang menandatangani tanda terima penyerahan uang dari bank?','Petugas kasir dan admin sesuai surat tugas',[['Siapa saja yang kebetulan ada di lobi bank','Hanya petugas yang tercantum di surat tugas yang berwenang.'],['Security dengan tanda tangan rekaan','Penandatangan harus petugas berwenang, bukan tanda tangan rekaan.'],['Driver yang menunggu di luar','Driver tidak terlibat dalam serah terima uang.']],'Tanda terima sudah ditandatangani dan diarsipkan.');
+  await Z(rn2,'Uang yang sudah dihitung dimasukkan ke dalam apa agar aman dibawa?','Kantong plastik/tas tersegel yang dibawa petugas dan dikawal security',[['Ransel pribadi milik petugas','Uang perusahaan tidak boleh dibawa dalam tas pribadi.'],['Kantong kresek terbuka biasa','Harus tersegel dan tidak mudah dibuka.'],['Digenggam saja di tangan','Tidak aman dan tidak sesuai SOP.']],'Uang sudah diikat, dimasukkan ke plastik, dan disegel.');
+  rn2.userData.carry=true;bd2.userData.carry=true;await Promise.all([carry(rn2,bags[0],v3(-.55,1.15,1.2)),carry(rn2,bags[1],v3(.55,1.15,1.2)),carry(bd2,bags[2],v3(-.55,1.15,1.2)),carry(bd2,bags[3],v3(.55,1.15,1.2))]);
+  hideDlg();objective('Bawa uang keluar menuju mobil, dikawal security');
+  await Promise.all([walk(jk2,v3(1.6,0,3.4)),walk(rn2,v3(-.9,0,3.2)),walk(bd2,v3(.5,0,3.2))]);await fade(true);
+  // --- keluar bank, memuat ke mobil
+  startScene('bankExt','carRear',true);clock('H-1 · 09:00');
+  const R=addChar(mkRina(),-.9,0,-2.2,Math.PI),B=addChar(mkBudi(),.6,0,-2.2,Math.PI),J=addChar(mkJoko(),2,0,-1.8,Math.PI);const eko2=addChar(mkEko(),PARK.x+.5,0,PARK.z-2.3,Math.PI);
+  const bg2=[makeBag(0xd32f2f),makeBag(0xd32f2f),makeBag(0x1565c0),makeBag(0x1565c0)];R.userData.carry=true;B.userData.carry=true;
+  bg2.forEach((b,i)=>{(i<2?R:B).add(b);b.position.set(i%2?.55:-.55,1.15,1.2)});await fade(false);
+  await loadItems([R,B],bg2);G.bags=bg2;
+  await Z(J,'Bagaimana cara yang benar memuat uang ke mobil?','Dimasukkan ke bagasi/area aman, pintu dikunci, security siaga di dekatnya',[['Ditaruh di atap mobil lalu diikat tali','Uang harus berada di area tertutup dan terkunci.'],['Ditinggal di kursi saat petugas membeli makan','Kendaraan berisi uang tidak boleh ditinggal.'],['Dititipkan ke satpam bank selama tim makan siang','Uang tidak boleh dititipkan ke pihak lain.']],'Uang sudah di bagasi dan terkunci. Kita berangkat.');
+  await Z(J,'Selama perjalanan kembali ke kantor PT SSI, apa yang harus dilakukan?','Langsung menuju kantor lewat rute aman tanpa berhenti dan melapor posisi ke monitoring',[['Mampir makan siang di restoran dulu','Kendaraan pembawa uang tidak boleh berhenti sembarangan.'],['Mengambil jalan pintas yang sepi','Rute sepi lebih berisiko, gunakan rute yang disetujui.'],['Memberitahu teman lewat media sosial','Informasi pengangkutan uang tidak boleh disebarkan.']],'Siap, kami lapor posisi tiap titik ke monitoring.');
+  hideDlg();await boardCar([R,B,J,eko2]);await drive(LUX,60,3.4);await fade(true)}
+
+/* ================= SESI 3 ================= */
+function sortNote(ok,denomCol){const S=cashObj.sorter;const m=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.2),new THREE.MeshStandardMaterial({color:denomCol,emissive:0x111111}));ENV.cash.add(m);const a=v3(S.position.x-.3,S.position.y+2.1,S.position.z-.1),b=v3(S.position.x+(ok?-.8:.5),.95,S.position.z+.95);m.position.copy(a);return tween(.8,k=>{m.position.lerpVectors(a,b,k);m.position.y+=Math.sin(k*Math.PI)*.7}).then(()=>ENV.cash.remove(m))}
+async function sec3(){
+  startScene('cash','cashWide');clock('H-1 · 10:00');session(3,'Ruang Kasir · Sortir & Kaset');objective('Sortir uang, isi kaset per pecahan, segel, scan, serahkan ke custody');
+  const rina=addChar(mkRina(),9.6,0,3,-Math.PI/2),budi=addChar(mkBudi(),10.8,0,3.6,-Math.PI/2),joko=addChar(mkJoko(),10.4,0,2,-Math.PI/2),bima=addChar(mkBima(),-1,0,4,Math.PI);player=addChar(mkPlayer(),3,0,4.5,Math.PI);
+  const bags=[makeBag(0xd32f2f),makeBag(0xd32f2f),makeBag(0x1565c0),makeBag(0x1565c0)];
+  rina.userData.carry=true;budi.userData.carry=true;bags.forEach((b,i)=>{(i<2?rina:budi).add(b);b.position.set(i%2?.55:-.55,1.15,1.2)});
+  const bt=ENV.cash;let sort={ok:0,bad:0};cashObj.drawSorter(0,0,'READY');cashObj.drawScan(0);
+  await fade(false);await banner('SESI 3','Ruang Kasir · Sortir, Kaset, Segel & Serah Terima');
+  await say(null,'Luxio tiba di PT SSI. Kasir dan admin membawa uang ke ruang kasir, area terbatas dengan pengawasan CCTV.');
+  await Promise.all([walk(rina,v3(1,0,-1.5)),walk(budi,v3(2.6,0,-1.1)),walk(joko,v3(8.4,0,2.4))]);face(joko,v3(0,0,6));face(rina,v3(-5,0,-6));face(budi,v3(-5,0,-6));
+  control=true;
+  await Z(rina,'Uang dari bank baru tiba. Ke mana uang harus dibawa lebih dulu?','Langsung ke ruang kasir (area terbatas) di bawah pengawasan CCTV',[['Ke pantry agar dihitung sambil minum kopi','Uang hanya boleh diproses di ruang kasir.'],['Ke meja resepsionis supaya mudah dilihat tamu','Area publik tidak aman untuk uang tunai.'],['Disimpan di mobil sampai besok','Uang tidak boleh bermalam di kendaraan.']],'Betul, kita mulai proses di ruang kasir.');
+  hideDlg();goShot('cashSort');await Promise.all([walk(rina,v3(-7.4,0,-4.6)),walk(budi,v3(-2.5,0,-4.7))]);face(rina,v3(-5,0,-6));face(budi,v3(-5,0,-6));
+  bags.forEach((b,i)=>{bt.add(b);b.position.set(-3.4+i*1.3,.05,-3.0);b.rotation.set(0,0,0)});
+  rina.userData.carry=false;budi.userData.carry=false;
+  await Z(rina,'Mesin apa yang dipakai untuk memilah dan menghitung uang ini?','Mesin sortir/penghitung uang (sorter) yang mendeteksi layak dan tidak layak',[['Mesin cuci uang','Itu tidak ada dalam prosedur dan tidak sah.'],['Timbangan sembako','Timbangan tidak memilah keaslian dan kondisi uang.'],['Mesin fotokopi','Mesin fotokopi tidak bisa memilah uang.']],'Betul, sorter akan memilah semua lembar.');
+  await say(rina,'Saya mulai memasukkan ikatan ke sorter. Pak Andi, bantu tentukan kategori lembar yang ditandai mesin!');
+  const samples=shuffle([['Lembar utuh, warna cerah, benang pengaman dan watermark terlihat jelas, lolos sensor UV.','Layak',true],['Terdapat sobekan di sisi kanan sepanjang 2 cm.','Tidak layak: sobek',false],['Utuh namun kusam, kotor, penuh lipatan dan banyak coretan.','Tidak layak: lusuh',false],['Tidak ada watermark, benang pengaman tidak ada, tidak berpendar di bawah sinar UV.','Tidak layak: palsu',false],['Lembar bersih, tidak ada sobekan, tinta tajam, semua fitur keamanan terdeteksi.','Layak',true],['Ujung terlepas dan sobek hampir setengah lembar.','Tidak layak: sobek',false]]).slice(0,6);
+  const cats=['Layak','Tidak layak: sobek','Tidak layak: lusuh','Tidak layak: palsu'];
+  for(const [d,ans,ok] of samples){
+    rina.userData.working=true;
+    await Z(null,`🔎 Sorter menampilkan lembar berikut: "${d}" Dimasukkan ke kategori apa?`,ans,cats.filter(c=>c!==ans).map(c=>[c,`Ciri pada lembar itu tidak sesuai kategori "${c}".`]),ok?'Lolos! Masuk ke kantong LAYAK.':ans.includes('palsu')?'Uang palsu dipisahkan, dicatat, dan dilaporkan sesuai prosedur.':'Dipisahkan sebagai tidak layak edar.',rina);
+    hideDlg();rina.userData.working=false;sort[ok?'ok':'bad']++;await sortNote(ok,rand([0xd32f2f,0x1565c0]));cashObj.drawSorter(sort.ok*100,sort.bad,ok?'LAYAK +1':'REJECT +1');sfx.click();
+  }
+  await Z(rina,'Setelah sortir, bagaimana menangani uang tidak layak (sobek, lusuh, palsu)?','Dipisah dari uang layak, dicatat, diproses sesuai prosedur; uang palsu dilaporkan dan diamankan',[['Dicampur kembali ke kaset agar tidak rugi','Uang tidak layak tidak boleh masuk ATM.'],['Dibagikan kepada petugas sebagai bonus','Uang perusahaan tidak boleh dibagikan.'],['Dibuang ke tempat sampah biasa','Harus dikelola sesuai prosedur dan dicatat.']],'Siap. Semua data reject tercatat di laporan kasir.');
+  // ----- isi kaset
+  hideDlg();goShot('cashTable');objective('Isi kaset: satu kaset satu pecahan');
+  const defs=[['C1 100K',0xc62828,0xd32f2f],['C2 100K',0xc62828,0xd32f2f],['C3 50K',0x1565c0,0x1565c0],['C4 50K',0x1565c0,0x1565c0]];
+  const cs=defs.map((d,i)=>{const c=makeCassette(0x78909c,d[0]);c.position.set(1.7+i*1.15,1.83,-5.8);setCas(c,0x78909c,0xffb300);bt.add(c);return c});G.cas=cs;
+  await Promise.all([walk(rina,v3(.1,0,-5.2)),walk(budi,v3(6.6,0,-5.2))]);face(rina,v3(1.5,0,-5.8));face(budi,v3(5.5,0,-5.8));
+  await Z(rina,'Kaset 1 akan diisi pecahan Rp100.000. Aturan pecahan dalam satu kaset yang benar?','Satu kaset hanya satu pecahan (seragam), tidak boleh dicampur',[['Boleh dicampur Rp50.000 dan Rp100.000 supaya penuh','Mesin menganggap semua lembar satu nilai, campuran menyebabkan selisih.'],['Bebas, yang penting jumlah ikatannya sama','Nilai pecahan harus seragam di setiap kaset.'],['Dicampur dengan uang receh logam','Kaset ATM hanya untuk uang kertas satu pecahan.']],'Betul. Pecahan seragam agar hitungan mesin tidak selisih.');
+  hideDlg();rina.userData.working=true;
+  for(let i=0;i<4;i++){const c=cs[i];setCas(c,d_col(i)[0],0xffb300);prog('Mengisi kaset '+defs[i][0]+'…',i/4);
+    for(let k=0;k<3;k++){const b=makeBundle(d_col(i)[1]);bt.add(b);const a=v3(.8,1.8,-6.4),e=v3(c.position.x,c.position.y+.4,c.position.z);b.position.copy(a);await tween(.28,t=>{b.position.lerpVectors(a,e,t);b.position.y+=Math.sin(t*Math.PI)*.8});bt.remove(b);sfx.click()}
+    setCas(c,d_col(i)[0],0x00ff6a);c.userData.lt.g.fillStyle='#fff'}
+  function d_col(i){return i<2?[0xc62828,0xd32f2f]:[0x1565c0,0x1565c0]}
+  rina.userData.working=false;prog('Kaset terisi',1);await sleep(500);prog(null);
+  await Z(budi,'Kaset sudah terisi. Urutan yang benar setelahnya?','Tutup kaset, segel dan tempel barcode, kunci kaset, lalu scan barcode',[['Langsung serahkan ke custody tanpa segel','Kaset wajib disegel dan dikunci sebelum serah terima.'],['Segel setelah kaset dipasang di ATM','Penyegelan dilakukan di ruang kasir, sebelum keluar.'],['Foto kaset lalu simpan di laci tanpa dikunci','Kaset harus dikunci dan dicatat dengan barcode.']],'Siap, kita segel satu per satu.');
+  hideDlg();rina.userData.working=true;
+  for(let i=0;i<4;i++){sealCassette(cs[i]);sfx.door();prog('Menyegel & mengunci kaset '+(i+1)+'/4…',(i+1)/4);await sleep(650)}rina.userData.working=false;prog(null);
+  goShot('cashScan');
+  await Z(budi,'Mengapa setiap kaset dipindai barcode-nya sebelum diserahkan ke custody?','Agar nomor kaset, pecahan, dan nilainya tercatat dan terlacak sesuai berita acara',[['Supaya kaset terlihat lebih keren','Barcode bukan hiasan.'],['Agar kaset bisa dijual lewat toko online','Tidak ada kaitannya dengan penjualan.'],['Karena mesin scan perlu dipakai tiap hari saja','Scan punya fungsi pencatatan dan pelacakan.']],'Betul, setiap kaset kini punya jejak data.');
+  hideDlg();for(let i=0;i<4;i++){sparks(wpos(cs[i]).add(v3(0,.3,.6)),5,0xff1744);sfx.ok();cashObj.drawScan(i+1,'Kaset '+defs[i][0]+' ✔');await sleep(650)}
+  cashObj.drawScan(4,'SEMUA TERSCAN ✔');
+  // ----- serah terima ke custody
+  const crate=makeCrate();G.crate=crate;bt.add(crate);crate.position.set(3,0,-3.3);
+  await walk(bima,v3(2,0,-1.6));face(bima,v3(3,0,-3.3));goShot('cashTable');
+  await say(bima,'Selamat siang, Bu Rina, Pak Budi. Saya Bima dari Custody. Kaset untuk pengisian H-1 sudah siap?');
+  await Z(bima,'Saat menerima kaset dari kasir, apa yang saya lakukan?','Cek segel, nomor kaset, dan jumlah kaset, lalu tanda tangan berita acara serah terima',[['Langsung bawa tanpa cek apa pun','Custody wajib memeriksa sebelum menerima.'],['Membuka kaset dan menghitung ulang di lorong','Segel tidak boleh dibuka di luar prosedur.'],['Menyerahkan ke security tanpa dicatat','Serah terima harus dicatat dalam berita acara.']],'Sudah sesuai. Saya tanda tangani berita acara serah terimanya.');
+  hideDlg();await turn(crate.userData.lid,'x',-1.6,.7);
+  for(let i=0;i<4;i++){await moveTo(cs[i],crate,crate.userData.slots[i],.55,1.0);setCas(cs[i],d_col(i)[0],0x00ff6a)}
+  await turn(crate.userData.lid,'x',0,.7);
+  await carry(bima,crate);joko.visible=true;
+  await Z(bima,'Kaset yang sudah diserahkan langsung dibawa ke mana?','Ke mobil Luxio hitam di parkiran, dikawal security, tidak ditinggal sendirian',[['Disimpan di meja kasir sampai besok','Kaset harus segera dibawa sesuai jadwal pengisian.'],['Dibawa pulang ke rumah custody','Kaset tidak boleh dibawa pulang.'],['Dititipkan ke resepsionis kantor','Hanya petugas berwenang yang boleh membawa kaset.']],'Betul. Kami langsung menuju mobil.');
+  hideDlg();objective('Bawa kaset ke Luxio hitam bersama security');
+  await Promise.all([walk(bima,v3(10,0,3)),walk(joko,v3(9.4,0,2.2))]);await fade(true)}
+
+/* ================= SESI 4 ================= */
+async function sec4(){
+  const cs=G.cas,crate=G.crate;
+  startScene('site','outWide',true);LUX.position.set(-45,0,PARK.z);clock('H-1 · 13:00');session(4,'Replenishment di ATM');objective('Dampingi custody mengisi ATM sesuai SOP');
+  ATM.group.position.copy(ATM.pos);ATM.upper.rotation.y=0;ATM.vault.rotation.y=0;ATM.paper.visible=false;
+  ATM.cas.forEach((c,i)=>{ATM.group.add(c);c.visible=true;c.position.copy(c.userData.slot);c.rotation.set(0,0,0);setCas(c,0x546e7a,0xff9100)});
+  LUX.attach(crate);crate.position.copy(v3(0,.55,-1.1));crate.rotation.set(0,-Math.PI/2,0);crate.scale.setScalar(.85);G.cas.forEach(c=>c.visible=true);
+  drawAtmScreen('fault','Saldo tunai hampir habis');drawOp('OPERATOR PANEL',['(pintu atas tertutup)'],-1);
+  await fade(false);await banner('SESI 4','Replenishment di Mesin ATM');
+  await drive(LUX,PARK.x,3.4,-45);
+  const eko=spawnAtCar(mkEko()),bima=spawnAtCar(mkBima()),joko=spawnAtCar(mkJoko());eko.position.x+=1.2;bima.visible=true;
+  player=addChar(mkPlayer(),5.6,0,5.8,Math.PI);
+  await say(null,`Luxio hitam tiba di ${G.atm.loc}. Driver tetap siaga di mobil, sementara custody dan security turun.`);
+  await Promise.all([walk(bima,carStand().clone().add(v3(0,0,-1))),walk(joko,carStand().clone().add(v3(0,0,1)))]);face(bima,PARK);face(joko,PARK);
+  goShot('carRear');await openHatch(true);crate.scale.setScalar(1);bima.userData.carry=true;await carry(bima,crate);await openHatch(false);
+  await Z(bima,'Setelah tiba di lokasi, bagaimana pembagian tugas yang benar?','Security cek sekitar dahulu, custody membawa kaset ditemani security, driver siaga di mobil',[['Custody membawa kaset sendirian, security tidur di mobil','Custody wajib ditemani security saat membawa kaset.'],['Semua petugas masuk ke ATM tanpa pengamanan','Area harus diamankan lebih dulu.'],['Driver ikut membuka brankas','Driver tidak berwenang membuka brankas.']],'Siap, security amankan area, kami ke mesin ATM.');
+  hideDlg();goShot('siteWide');control=true;
+  await Promise.all([walk(joko,v3(2.8,0,-.4)),walk(bima,v3(.5,0,-.9)),walk(player,v3(5.2,0,.6))]);face(joko,v3(2.8,0,6));face(bima,ATM.pos);face(player,bima.position);goShot('siteAtm');
+  // crate di lantai
+  crate.rotation.set(0,0,0);ENV.site.attach(crate);const cp0=crate.position.clone();await tween(.5,k=>{crate.position.lerpVectors(cp0,v3(4.2,0,-1.0),k)});bima.userData.carry=false;
+  await Z(bima,'Sebelum brankas dibuka, apa yang saya lakukan?','Menelepon monitoring untuk meminta kode buka kunci brankas, security tetap siaga',[['Memukul pintu brankas sampai terbuka sendiri','Pembukaan harus lewat prosedur dan kode resmi.'],['Menebak kode angka sampai berhasil','Kode wajib diminta dari monitoring.'],['Meminta kode dari orang yang lewat','Kode hanya diberikan oleh monitoring.']],'Baik, saya telepon monitoring sekarang.');
+  hideDlg();$('#call').textContent='☎ Panggilan: Custody → Monitoring';$('#call').classList.remove('hide');sfx.ring();
+  const code=String(100000+Math.floor(Math.random()*899999));
+  await say(bima,`Halo Monitoring, Custody PT SSI di ${G.atm.id}, ${G.atm.loc}. Mohon kode buka kunci brankas.`);
+  await say({name:'Sari — Monitoring (telepon)',color:'#b388ff'},`Diterima, ${G.atm.id} terverifikasi. Kode buka kunci: ${code.split('').join(' ')}. Silakan masukkan di keypad.`);
+  $('#call').classList.add('hide');hideDlg();objective('Masukkan kode brankas di keypad');
+  await keypad(code);goShot('siteTop');
+  await Z(bima,'Kode benar! Pintu mana yang dibuka lebih dulu?','Pintu atas (top door) dengan kunci, setelah itu kunci brankas bawah',[['Brankas bawah dulu baru pintu atas','Urutan SOP: pintu atas lebih dulu, lalu brankas bawah.'],['Kedua pintu didobrak bersamaan','Tidak boleh dipaksa, gunakan kunci resmi.'],['Tidak perlu membuka pintu, masukkan kaset dari luar','Kaset hanya bisa diganti lewat brankas.']],'Baik, pintu atas saya buka dulu.');
+  hideDlg();drawAtmScreen('work');
+  await walk(bima,v3(-.2,0,-1.2));face(bima,ATM.pos);sfx.ok();sparks(wpos(ATM.upper.userData.lock),4,0xffd23f);await turn(ATM.upper,'y',1.9,1);drawOp('OPERATOR PANEL',['SUPERVISOR  | CANCEL','Tekan tombol SUPERVISOR','untuk masuk mode pengelolaan'],-1);await walk(bima,v3(-1.0,0,-1.3));face(bima,ATM.pos);goShot('siteTop');
+  await Z(bima,'Pintu atas terbuka dan panel operator menyala. Tombol apa yang saya tekan?','Tombol SUPERVISOR',[['Tombol CANCEL','CANCEL hanya membatalkan, tidak masuk mode supervisor.'],['Tombol CLEAR','CLEAR menghapus input, bukan membuka menu supervisor.'],['Tombol ENTER tanpa memilih menu','ENTER tanpa masuk mode supervisor tidak membuka menu pengelolaan.']],'Tombol SUPERVISOR ditekan. Menu supervisor tampil.');
+  const menu=['1. Cash Dispense Test','2. Print Counter','3. Reset Counter / Format','4. Exit & Close'];drawOp('SUPERVISOR MENU',menu,-1);
+  await Z(bima,'Di menu supervisor, menu mana yang saya pilih sebelum membuka brankas bawah?','Print Counter (cetak counter kondisi kaset lama)',[['Cash Dispense Test','Tes uang keluar dilakukan setelah kaset baru dipasang.'],['Reset Counter / Format','Counter jangan direset sebelum dicetak dan dicatat.'],['Exit & Close','Menutup menu sekarang membuat proses berhenti.']],'Print Counter dipilih.');
+  drawOp('SUPERVISOR MENU',menu,1,'Mencetak counter…');sfx.alarm();
+  const pp=ATM.paper;pp.visible=true;pp.position.set(.2,1.93,-.4);const pz0=-.4;await tween(.9,k=>{pp.position.z=pz0+k*.7;pp.position.y=1.93-k*.1});
+  const dstr=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit'}),rnd=()=>20+Math.floor(Math.random()*90);
+  showRcpt(`PRINT COUNTER\n${G.atm.id}   ${dstr}\n----------------------\nC1 Rp100.000 sisa ${rnd()} lbr\nC2 Rp100.000 sisa ${rnd()} lbr\nC3 Rp 50.000 sisa ${rnd()} lbr\nC4 Rp 50.000 sisa ${rnd()} lbr\nREJECT : ${Math.floor(Math.random()*8)} lbr\n----------------------\n*** END ***`);goShot('siteTop');
+  await Z(bima,'Struk counter sudah keluar dari receipt printer ATM. Apa fungsinya?','Bukti sisa uang dan counter tiap kaset sebelum penggantian, untuk dicocokkan dengan kaset lama',[['Hiasan agar mesin terlihat sibuk','Struk counter adalah bukti penting.'],['Untuk dibuang ke tempat sampah publik','Struk harus disimpan dan dilampirkan di berita acara.'],['Menggantikan kunci brankas','Struk tidak punya fungsi membuka brankas.']],'Struk dibawa untuk berita acara.');
+  hideRcpt();hideDlg();pp.visible=false;
+  await Z(bima,'Struk sudah dicetak. Langkah berikutnya?','Membuka kunci brankas bagian bawah',[['Langsung menarik kaset tanpa membuka brankas','Kaset ada di dalam brankas bawah yang terkunci.'],['Meninggalkan ATM dengan pintu atas terbuka','Mesin tidak boleh ditinggal dalam kondisi terbuka.'],['Menyuruh orang lewat memegang kaset','Hanya petugas berwenang yang boleh memegang kaset.']],'Baik, saya buka kunci bawah.');
+  hideDlg();goShot('siteVault');sfx.ok();sparks(wpos(ATM.vault.userData.lock),4,0xffd23f);await turn(ATM.vault,'y',-1.9,1.1);
+  // ganti kaset
+  objective('Penggantian kaset lama dengan kaset baru');
+  const MAT=[v3(-3.5,.3,-.8),v3(-2.5,.3,-.8),v3(-3.5,.3,.3),v3(-2.5,.3,.3)];
+  await Z(joko,'Saat custody mengganti kaset, apa tugas saya sebagai security?','Berjaga di sekitar custody, memantau lingkungan, dan tidak ikut memegang uang',[['Ikut menghitung uang di kaset','Security tidak menghitung atau memegang uang.'],['Pergi ke warung membeli minum','Security tidak boleh meninggalkan custody.'],['Mengatur nasabah supaya mengantre di dekat brankas','Area brankas harus steril dari orang lain.']],'Siap. Area aman, silakan lanjutkan.');
+  hideDlg();bima.userData.working=true;goShot('siteVault');
+  for(let i=0;i<4;i++){prog('Mengeluarkan kaset lama '+(i+1)+'/4…',i/8);await slide(ATM.cas[i],.95,.45);await moveTo(ATM.cas[i],ENV.site,MAT[i],.5,.7)}
+  const newCas=G.cas;
+  for(let i=0;i<4;i++){prog('Memasukkan kaset baru '+(i+1)+'/4…',.5+i/8);const sl=ATM.cas[i].userData.slot;await moveTo(newCas[i],ATM.group,v3(sl.x,sl.y,.95),.7,1.2);newCas[i].rotation.set(0,0,0);newCas[i].userData.slot=sl.clone();await slide(newCas[i],0,.45);sfx.ok()}
+  for(let i=0;i<4;i++){await moveTo(ATM.cas[i],crate,crate.userData.slots[i],.55,.9)}
+  G.oldCas=ATM.cas.slice();ATM.cas=newCas;bima.userData.working=false;prog('Kaset baru terpasang',1);await sleep(500);prog(null);
+  await Z(bima,'Kaset baru sudah terpasang. Apa langkah sebelum menguji mesin?','Menutup pintu brankas dan mengunci kembali',[['Membiarkan brankas terbuka sampai tes selesai','Brankas harus terkunci agar uang aman dan mesin siap beroperasi.'],['Mengunci kaset lama di dalam brankas','Kaset lama dibawa kembali ke kantor.'],['Meminta nasabah mencoba lebih dulu','Pengujian dilakukan custody, bukan nasabah.']],'Brankas ditutup dan dikunci kembali.');
+  hideDlg();await turn(ATM.vault,'y',0,1.0);sfx.ok();sparks(wpos(ATM.vault.userData.lock),4,0xffd23f);
+  goShot('siteTop');drawOp('SUPERVISOR MENU',menu,-1);
+  await Z(bima,'Kembali ke menu supervisor. Menu mana yang dipilih untuk menguji uang keluar?','Cash Dispense Test (tes uang keluar)',[['Print Counter lagi','Counter sudah dicetak, sekarang pengujian uang keluar.'],['Reset Counter / Format','Reset bukan untuk pengujian.'],['Exit & Close tanpa tes','Mesin belum boleh ditutup sebelum tes berhasil.']],'Menjalankan test dispense…');
+  drawOp('CASH DISPENSE TEST',['Mengeluarkan uang…'],-1,'Menunggu mesin…');
+  for(let i=0;i<3;i++){const n=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.2),new THREE.MeshStandardMaterial({color:i<2?0xd32f2f:0x1565c0}));ATM.group.add(n);n.position.set(-.2+i*.2,1.82,.72);tween(.8,k=>{n.position.z=.72+k*.55;n.position.y=1.82-k*.02}).then(()=>sleep(700)).then(()=>ATM.group.remove(n));sfx.click();await sleep(380)}
+  drawOp('CASH DISPENSE TEST',['Tes: 3 lembar keluar','Pecahan sesuai: OK','Reject: 0'],-1,'HASIL: TEST OK ✔');
+  await Z(bima,'Uang keluar dengan pecahan sesuai tanpa error. Apa artinya?','Replenishment berhasil dan mesin siap dikembalikan ke layanan nasabah',[['Mesin rusak karena mengeluarkan uang','Itu justru bukti mesin berfungsi normal.'],['Perlu mengulang seluruh penggantian kaset','Tes OK berarti tidak perlu diulang.'],['Tugas dibatalkan oleh monitoring','Tes OK tidak berarti dibatalkan.']],'Tes OK. Saya tutup pintu atas.');
+  hideDlg();await turn(ATM.upper,'y',0,1.0);drawAtmScreen('normal');G.stage='done';toast('✅ '+G.atm.id+' → IN SERVICE, saldo terisi');sfx.done();
+  await say({name:'Sari — Monitoring (radio)',color:'#b388ff'},`Custody, dashboard menunjukkan ${G.atm.id} sudah normal dan saldo terisi. Silakan kembali ke kantor membawa kaset lama.`);
+  await Z(bima,'Kaset lama setelah penggantian dibawa ke mana?','Dibawa custody bersama security kembali ke mobil lalu ke kantor PT SSI',[['Ditinggal di dalam brankas ATM','Kaset lama harus dibawa pulang dan diperiksa kasir.'],['Dititipkan ke toko di sebelah ATM','Tidak boleh dititipkan kepada pihak luar.'],['Dibuang di lokasi','Kaset adalah aset yang harus dikembalikan.']],'Kami bawa langsung ke mobil.');
+  hideDlg();objective('Kembali ke mobil dan pulang ke kantor');
+  control=false;await Promise.all([walk(joko,v3(3.5,0,-.2)),walk(bima,v3(3.5,0,-.2).add(v3(0,0,-.5)))]);
+  ENV.site.attach(crate);await carry(bima,crate);
+  await Promise.all([walk(bima,v3(carStand().x,0,carStand().z-1.1)),walk(joko,v3(carStand().x,0,carStand().z+1.1))]);
+  await loadItems([bima,joko],[crate]);
+  await boardCar([bima,joko,eko]);await drive(LUX,60,3.4);await fade(true)}
+
+async function sec5(){
+  startScene('yard','outWide',true);LUX.position.set(-45,0,PARK.z);clock('H-1 · 15:00');session(4,'Kembali ke Kantor PT SSI');objective('Serahkan kaset lama ke kasir dan tutup laporan');
+  await fade(false);await drive(LUX,PARK.x,3.2,-45);
+  const rina=addChar(mkRina(),-8,0,-1,Math.PI/2),eko=spawnAtCar(mkEko()),bima=spawnAtCar(mkBima()),joko=spawnAtCar(mkJoko());eko.position.x+=1.2;
+  player=addChar(mkPlayer(),-4,0,2,Math.PI/2);
+  await Promise.all([walk(bima,v3(-5.2,0,1.4)),walk(joko,v3(-5.2,0,3))]);face(bima,rina.position);control=true;goShot('outCar');
+  await say(rina,'Selamat datang kembali. Pengisian ATM berhasil, ya? Kaset lama silakan diserahkan ke saya.');
+  await Z(rina,'Setelah kaset lama diserahkan ke kasir, apa langkah penutup yang benar?','Kasir menghitung sisa dan reject, mencocokkan dengan struk counter, membuat berita acara, dan melapor ke monitoring/scheduler',[['Kaset dibiarkan di mobil sampai besok','Kaset harus segera diproses dan dicatat.'],['Berita acara dibuat dari ingatan tanpa struk counter','Struk counter adalah dasar pencocokan data.'],['Tidak perlu melapor, pekerjaan dianggap selesai sendiri','Laporan ke monitoring dan scheduler wajib agar tiket ditutup.']],'Laporan lengkap. Pengisian H-1 dinyatakan selesai.');
+  hideDlg();G.stage='done';sfx.done()}
+
+/* ================= FLOW ================= */
+async function startGame(){
+  initAudio();G={score:0,mist:0,first:0,quizN:0,list:genList(),stage:'alert'};G.atmIdx=0;const F=G.list.filter(a=>a.flag);G.atm=F[Math.floor(Math.random()*F.length)];window._S=G;hud();
+  $('#title').classList.add('hide');$('#end').classList.add('hide');await fade(true);
+  try{await sec1();await sec2();await sec3();await sec4();await sec5()}catch(e){console.error(e)}
+  await sleep(500);hideDlg();control=false;prog(null);await endScreen()}
+async function endScreen(){
+  await fade(true);$('#hud').classList.add('hide');hideRcpt();
+  const acc=G.quizN?Math.round(G.first/G.quizN*100):0;const stars=acc>=85?3:acc>=60?2:1;
+  $('#endS').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('#endR').textContent=stars===3?'Custody Teladan PT SSI!':stars===2?'Custody Handal — tinggal sedikit lagi!':'Custody Pemula — pelajari Buku SOP lalu coba lagi!';
+  $('#eScore').textContent=G.score;$('#eAcc').textContent=acc+'%';$('#eMis').textContent=G.mist;
+  $('#endSum').innerHTML='<b>Ringkasan operasi:</b><br>• ATM contoh: '+G.atm.id+' — '+G.atm.loc+'<br>• Kebutuhan dana: Rp '+G.need+' juta (7 hari + buffer 10%)<br>• Sesi 1: prediksi & jadwal H-2<br>• Sesi 2: ambil dana di Bank Sentral (kasir, admin, security)<br>• Sesi 3: sortir, isi kaset per pecahan, segel & scan barcode<br>• Sesi 4: replenishment ATM, tes dispense, kaset lama kembali ke kantor';
+  startScene('yard','outWide',true);LUX.position.set(PARK.x,0,PARK.z);$('#end').classList.remove('hide');sfx.done();await fade(false)}
+$('#bStart').onclick=()=>{startGame()};$('#bAgain').onclick=()=>{startGame()};
+const openSop=()=>$('#sop').classList.remove('hide');
+$('#bSop').onclick=openSop;$('#bSop2').onclick=openSop;$('#bSopX').onclick=()=>$('#sop').classList.add('hide');
+$('#bSnd').onclick=()=>{muted=!muted;$('#bSnd').textContent=muted?'🔇':'🔊'};
+// latar judul
+G={list:genList(),stage:'alert'};window._S=G;drawDash();drawFc();drawStarter();cashObj.drawSorter(0,0,'READY');
+startScene('yard','outWide',true);addChar(mkBima(),-1.5,0,2,Math.PI);addChar(mkRina(),1.5,0,2,Math.PI);addChar(mkJoko(),-4,0,2.5,Math.PI);
+window.__ssi={get G(){return G},startGame};
+
+})();
+</script>
+</body>
+</html>
