@@ -1,173 +1,695 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><title>SOP PT SSI – Game ATM Monitoring</title>
-<meta name="claude:search" content="Game edukasi 3D bergaya Roblox tentang SOP penanganan masalah ATM di PT SSI. Pemain memilih jawaban di ruang monitoring, lokasi ATM, lalu eskalasi ke teknisi/SLM. Mirip game simulasi dan kuis interaktif berkarakter blok.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOP PT SSI — ATM Monitoring Simulator 3D</title>
+<meta name="claude:search" content="Game simulasi 3D bergaya Roblox (blok) tentang SOP penanganan problem ATM di PT SSI. Pemain berdialog dengan petugas monitoring, memilih jawaban benar untuk mengerahkan tim Custody atau FLM, lalu menangani mesin ATM di lokasi sampai selesai atau eskalasi ke teknisi/SLM. Tiga sesi, pilihan ganda, skor. Mirip game edukasi / simulator kerja Roblox.">
 <style>
-:root{--bg:#0e1a2b;--card:#fff;--ink:#15233b;--acc:#ffb703;--ok:#2bb673;--bad:#e5484d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--card:#17263d;--ink:#eef3fb}}
-:root[data-theme="dark"]{--card:#17263d;--ink:#eef3fb}
-*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);font-family:'Fredoka',system-ui,sans-serif}
-canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
-#hud{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;gap:8px;flex-wrap:wrap;padding:10px;z-index:5;pointer-events:none}
-#hud span,#hud b{background:rgba(10,20,40,.78);color:#fff;padding:6px 12px;border-radius:10px;font-size:14px;border-bottom:3px solid var(--acc)}
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--acc);color:#222;padding:8px 18px;border-radius:12px;font-weight:600;z-index:6;display:none;max-width:90vw;text-align:center}
-#dlg{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(760px,96vw);background:var(--card);color:var(--ink);border-radius:16px;border:4px solid #0b1424;box-shadow:0 6px 0 #0b1424;padding:12px 16px;z-index:5;display:none;max-height:58vh;overflow:auto}
-#who{display:inline-block;background:#1565c0;color:#fff;border-radius:8px;padding:2px 10px;font-weight:600;font-size:14px;margin-bottom:6px}
-#fb{color:var(--bad);font-weight:600;margin-bottom:4px;font-size:14px}
-#txt{font-size:16px;line-height:1.4;margin-bottom:8px}
-#ch{display:grid;gap:7px}
-#ch button,.card button{font:inherit;font-weight:600;font-size:15px;text-align:left;padding:10px 14px;border-radius:10px;border:3px solid #0b1424;background:#ffe08a;color:#222;cursor:pointer;box-shadow:0 3px 0 #0b1424}
-#ch button:active,.card button:active{transform:translateY(2px);box-shadow:0 1px 0 #0b1424}
-#ch button:hover{background:#ffd24d}
-#ov,#fade{position:fixed;inset:0;z-index:9}
-#ov{display:flex;align-items:center;justify-content:center;background:rgba(5,12,25,.82);padding:16px}
-.card{background:var(--card);color:var(--ink);border-radius:18px;border:4px solid #0b1424;box-shadow:0 8px 0 #0b1424;padding:22px;max-width:520px;text-align:center}
-.card h1{margin:0 0 6px;font-size:26px}.card p{margin:6px 0;line-height:1.45}.card button{text-align:center;margin-top:12px}
-#fade{background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:8}
-</style></head><body>
-<div id="hud"><b id="ses">SESSION 1</b><span id="loc">PT SSI</span><span id="sc">⭐ 0</span><span id="mis">✖ 0</span></div>
-<div id="toast"></div>
-<div id="dlg"><div id="who"></div><div id="fb"></div><div id="txt"></div><div id="ch"></div></div>
+:root{--panel:rgba(26,29,36,.93);--acc:#00a2ff;--ok:#2ecc71;--bad:#ff5a5f;--y:#ffd23f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1420;font-family:'Fredoka','Segoe UI',system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud .tl{position:absolute;left:12px;top:12px;max-width:min(520px,62vw)}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 12px;font-weight:600;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#sess b{color:var(--y)}
+#obj{margin-top:8px;background:rgba(0,162,255,.92);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:500;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#hint{margin-top:8px;font-size:12px;opacity:.75;text-shadow:0 1px 2px #000}
+#hud .tr{position:absolute;right:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.btn{cursor:pointer;font:inherit;font-weight:600;color:#fff;background:var(--panel);border:2px solid rgba(255,255,255,.18);border-radius:12px;padding:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.btn:hover{border-color:#fff}.btn:active{transform:translateY(2px);box-shadow:none}
+#prog{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(440px,84vw);background:var(--panel);border-radius:14px;padding:10px 14px;border:2px solid rgba(255,255,255,.14)}
+#prog .lb{font-size:14px;margin-bottom:6px;font-weight:500}
+#prog .bar{height:14px;background:#333a47;border-radius:8px;overflow:hidden}
+#prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00c853,#b2ff59);transition:width .4s}
+#call{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#1b5e20;border:2px solid #69f0ae;border-radius:14px;padding:10px 16px;font-weight:600;animation:ring 1s infinite}
+@keyframes ring{50%{transform:translateX(-50%) scale(1.04)}}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:10px 16px;font-weight:600;text-align:center}
+.pop{position:absolute;right:30px;top:62px;font-weight:700;font-size:26px;color:var(--y);text-shadow:0 2px 0 #000;animation:pop 1.2s forwards}
+.pop.neg{color:var(--bad)}
+@keyframes pop{0%{transform:translateY(10px);opacity:0}15%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+#banner{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:8;opacity:0;transition:opacity .5s;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+#banner.on{opacity:1}
+#banner h1{margin:0;font-size:clamp(44px,10vw,96px);letter-spacing:2px;color:var(--y)}
+#banner p{margin:6px 0 0;font-size:clamp(16px,3vw,26px);font-weight:500}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:9}
+</style>
+<section id="hud" class="hide">
+  <div class="tl">
+    <div class="chip" id="sess">SESI <b>1</b>/3 · <span id="place">—</span></div>
+    <div id="obj">🎯 —</div>
+    <div id="hint">WASD / panah = jalan · seret mouse = putar kamera · scroll = zoom · Spasi/Enter = lanjut · 1–4 = pilih jawaban</div>
+  </div>
+  <div class="tr">
+    <div class="chip" title="Skor">⭐ <span id="score">0</span></div>
+    <div class="chip" title="Salah jawab">✖ <span id="mist">0</span></div>
+    <button class="btn" id="bSop">📘 Buku SOP</button>
+    <button class="btn" id="bSnd">🔊</button>
+  </div>
+  <div id="prog" class="hide"><div class="lb"></div><div class="bar"><i></i></div></div>
+  <div id="call" class="hide">☎ Panggilan: Monitoring → SLM / Teknisi</div>
+  <div id="toast" class="hide"></div>
+</section>
+
+<style>
+#dlg{position:fixed;left:50%;bottom:14px;transform:translate(-50%,130%);width:min(940px,96vw);z-index:6;transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+#dlg.on{transform:translate(-50%,0)}
+#dlg .box{background:var(--panel);border:3px solid rgba(255,255,255,.16);border-radius:18px;padding:14px 18px 14px;box-shadow:0 6px 0 rgba(0,0,0,.4);position:relative}
+#dlg.bad .box{border-color:var(--bad)}
+#dlg.good .box{border-color:var(--ok)}
+#spk{position:absolute;left:16px;top:-16px;padding:3px 14px;border-radius:10px;font-weight:700;font-size:15px;background:#555;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+#txt{margin-top:8px;font-size:clamp(15px,2.4vw,19px);line-height:1.45;min-height:2.9em;font-weight:500}
+#opts{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#opts.on{display:grid}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;cursor:pointer;font:inherit;font-size:clamp(13px,2vw,16px);color:#fff;background:#2e3442;border:2px solid #424a5c;border-radius:12px;padding:9px 11px;line-height:1.3;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.opt i{font-style:normal;font-weight:700;background:var(--acc);color:#fff;border-radius:7px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
+.opt:hover{border-color:#fff;background:#384050}
+.opt.ok{background:#1f6b3a;border-color:var(--ok)}.opt.no{background:#7a2530;border-color:var(--bad)}
+#next{display:none;position:absolute;right:14px;bottom:-14px;cursor:pointer;font:inherit;font-weight:700;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:6px 16px;box-shadow:0 3px 0 #005c99;animation:nudge 1s infinite}
+#next.on{display:block}
+@keyframes nudge{50%{transform:translateY(-3px)}}
+@media (max-width:640px){#opts{grid-template-columns:1fr}#hint{display:none}}
+</style>
+<section id="dlg">
+  <div class="box">
+    <div id="spk">—</div>
+    <div id="txt"></div>
+    <div id="opts"></div>
+    <button id="next">Lanjut ▶</button>
+  </div>
+</section>
+<div id="banner"><h1></h1><p></p></div>
 <div id="fade"></div>
-<div id="ov"><div class="card"><h1>🏧 SOP PT SSI</h1><p>Simulasi penanganan problem ATM: <b>Monitoring → Lokasi ATM → Penyelesaian / Eskalasi</b>.</p><p>Jawab tiap pertanyaan dengan benar untuk lanjut. Jawaban salah = pengulangan.</p><button id="go">▶ Mulai Game</button></div></div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+#title{background:radial-gradient(ellipse at 30% 20%,#1d4f91 0,#0b1730 60%,#060b16 100%)}
+.card{background:var(--panel);border:3px solid rgba(255,255,255,.16);border-radius:22px;padding:26px 28px;width:min(720px,100%);box-shadow:0 8px 0 rgba(0,0,0,.4);text-align:center}
+.logo{display:inline-grid;grid-template-columns:repeat(3,auto);gap:6px;margin-bottom:8px}
+.logo span{background:linear-gradient(#3aa8ff,#0b6fd1);border-radius:8px;padding:2px 14px;font-size:clamp(34px,7vw,56px);font-weight:700;box-shadow:0 5px 0 #084a8d,inset 0 -4px 0 rgba(0,0,0,.2)}
+.card h2{margin:6px 0 2px;font-size:clamp(20px,4vw,28px)}
+.card p{margin:8px 0;opacity:.9;line-height:1.5}
+.card ul{text-align:left;line-height:1.6;margin:8px auto;max-width:560px;padding-left:20px}
+.big{font-size:22px;padding:12px 34px;background:var(--ok);border-color:#1b8f4b;box-shadow:0 5px 0 #17703b;margin-top:10px}
+select{font:inherit;color:#fff;background:#2e3442;border:2px solid #424a5c;border-radius:10px;padding:6px 10px;margin-top:6px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;margin-top:8px}
+th,td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.14);vertical-align:top}
+th{color:var(--y)}
+.stars{font-size:46px;letter-spacing:6px}
+.stat{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+#nogl{position:fixed;inset:0;z-index:50;background:#0e1420;display:none;align-items:center;justify-content:center;text-align:center;padding:30px}
+</style>
+<div id="title" class="ov">
+  <div class="card">
+    <div class="logo"><span>SOP</span><span>PT</span><span>SSI</span></div>
+    <h2>ATM Monitoring Simulator 3D</h2>
+    <p>Kamu adalah <b>Andi</b>, koordinator operasional. Tanyakan problem ATM ke petugas monitoring, kerahkan tim yang tepat, dampingi penanganan di lokasi, sampai tuntas.</p>
+    <ul>
+      <li><b>Sesi 1</b> — Ruang Monitoring: tanya problem &amp; kerahkan tim.</li>
+      <li><b>Sesi 2</b> — Di mesin ATM: konfirmasi problem &amp; tindakan.</li>
+      <li><b>Sesi 3</b> — Penyelesaian: pulang, atau eskalasi ke SLM / Teknisi.</li>
+    </ul>
+    <p>Jawaban salah = pertanyaan diulang. Jawab benar di percobaan pertama untuk skor penuh!</p>
+    <label>Problem: <select id="probSel"><option value="rand">🎲 Acak (random)</option></select></label><br>
+    <button class="btn big" id="bStart">▶ MULAI MAIN</button>
+  </div>
+</div>
+<div id="sop" class="ov hide">
+  <div class="card">
+    <h2>📘 Buku SOP PT SSI</h2>
+    <table>
+      <tr><th>Problem</th><th>Tim</th><th>Tindakan di ATM</th></tr>
+      <tr><td>Uang habis (Cash Out)</td><td>Custody</td><td>Replenishment: isi uang dari kaset box ke mesin</td></tr>
+      <tr><td>Uang penuh (Cash Full)</td><td>Custody</td><td>Collecting: ambil kaset box dari mesin</td></tr>
+      <tr><td>Cash Handler</td><td>FLM</td><td>Cek jalur uang &amp; reset cash handler</td></tr>
+      <tr><td>Receipt Faulted</td><td>FLM</td><td>Service receipt printer</td></tr>
+      <tr><td>Card Reader Faulted</td><td>FLM</td><td>Perbaikan card reader</td></tr>
+      <tr><td>Jarkom</td><td>FLM</td><td>Reset modem</td></tr>
+    </table>
+    <p style="text-align:left"><b>Sesi 3:</b> Kaset terisi / uang terambil / maintenance selesai → petugas pulang. Belum selesai → monitoring eskalasi ke SLM / Teknisi; teknisi datang bersama FLM sampai tuntas.</p>
+    <button class="btn" id="bSopX">Tutup</button>
+  </div>
+</div>
+<div id="end" class="ov hide">
+  <div class="card">
+    <h2 id="endT">Misi Selesai!</h2>
+    <div class="stars" id="endS">⭐⭐⭐</div>
+    <p id="endR" style="font-weight:600;font-size:18px"></p>
+    <div class="stat"><span class="chip">⭐ Skor <b id="eScore"></b></span><span class="chip">🎯 Akurasi <b id="eAcc"></b></span><span class="chip">✖ Salah <b id="eMis"></b></span></div>
+    <p id="endSum" style="text-align:left"></p>
+    <button class="btn big" id="bAgain">↻ Main Lagi (problem baru)</button>
+    <button class="btn" id="bSop2">📘 Buku SOP</button>
+  </div>
+</div>
+<div id="nogl"><div><h2>WebGL tidak tersedia</h2><p>Browser/perangkat ini tidak mendukung grafis 3D (WebGL). Coba buka di Chrome, Edge, atau Safari terbaru.</p></div></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const $=i=>document.getElementById(i),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
-const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,120);let W=new THREE.Group();S.add(W);
-S.add(new THREE.HemisphereLight(0xffffff,0x56606e,.85));
-const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(6,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14});S.add(sun);
-function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);size();
-function bx(w,h,d,c,x,y,z,p=W){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
-function cyl(r,h,c,x,y,z,p=W){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),new THREE.MeshLambertMaterial({color:c}));m.rotation.z=Math.PI/2;m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
-function tex(draw,w=256,h=128){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const t=new THREE.CanvasTexture(c);t.redraw=()=>{draw(x,w,h);t.needsUpdate=true};t.redraw();return t}
-function pln(t,w,h,x,y,z,ry=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=ry;W.add(m);return m}
-const label=(s,w=3,h=.5,fg='#fff',bg='#0d47a1')=>tex((x,a,b)=>{x.fillStyle=bg;x.fillRect(0,0,a,b);x.fillStyle=fg;x.font='bold '+b*.5+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,a/2,b/2)},512,512*h/w);
-let crew=[],texs=[];
-function person(shirt,pants,name,x,z,ry=0,hair=0x2b1b10){const g=new THREE.Group(),sk=0xf2c9a0;
- bx(.5,.5,.5,sk,0,1.55,0,g);bx(.54,.16,.54,hair,0,1.84,0,g);bx(.08,.08,.02,0x111111,-.12,1.58,.26,g);bx(.08,.08,.02,0x111111,.12,1.58,.26,g);bx(.18,.04,.02,0x8a3b3b,0,1.42,.26,g);
- bx(.62,.72,.32,shirt,0,.96,0,g);
- const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.43,1.28,0);bx(.24,.7,.24,shirt,0,-.3,0,a);bx(.24,.16,.24,sk,0,-.7,0,a);g.add(a);return a});
- const legs=[-1,1].map(s=>{const l=new THREE.Group();l.position.set(s*.16,.6,0);bx(.27,.6,.27,pants,0,-.3,0,l);g.add(l);return l});
- if(name){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:label(name,3,.5,'#fff','#1b2a41'),transparent:true}));sp.scale.set(1.6,.3,1);sp.position.y=2.35;g.add(sp)}
- g.position.set(x,0,z);g.rotation.y=ry;g.u={arms,legs,to:null,work:false};W.add(g);crew.push(g);return g}
-const goP=(g,x,z)=>new Promise(r=>{g.u.to=[x,z,r]});
-const dist=(g,x,z)=>Math.hypot(g.position.x-x,g.position.z-z);
-function tw(o,to,ms){const f={};for(const k in to)f[k]=o.position[k];return new Promise(r=>{const t0=performance.now();(function s(){const a=Math.min((performance.now()-t0)/ms,1);for(const k in to)o.position[k]=f[k]+(to[k]-f[k])*a;a<1?requestAnimationFrame(s):r()})()})}
-function carry(g,o,x,z,y=1.1){const ms=dist(g,x,z)/2.2*1000;return Promise.all([goP(g,x,z),tw(o,{x,z:z-.55,y},ms)])}
-async function work(g,ms,msg){g.u.work=true;toast('🔧 '+msg);await sleep(ms);g.u.work=false}
-let cam={p:[4,3,6],t:[0,1.3,-2]},dashTex,atmTex,dashProb='',atm={t:'READY',c:'#1b8a4b'};
-function clr(){W.clear();crew=[];dashTex=atmTex=null}
-function buildRoom(){clr();S.background=new THREE.Color(0x9fb4c9);S.fog=null;
- bx(18,.2,14,0x3f5166,0,-.1,0);bx(18,6,.3,0xe3e9f0,0,3,-6);bx(.3,6,14,0xcfd8e3,-9,3,0);bx(.3,6,14,0xcfd8e3,9,3,0);
- dashTex=tex((x,w,h)=>{x.fillStyle='#07111f';x.fillRect(0,0,w,h);x.fillStyle='#4fc3f7';x.font='bold 22px monospace';x.fillText('ATM MONITORING DASHBOARD – PT SSI',14,30);
-  for(let i=0;i<7;i++){const bad=i==3&&dashProb,y=62+i*26;x.fillStyle=bad?(Date.now()%1000<500?'#ff3b3b':'#7a1616'):'#0f2a45';x.fillRect(10,y-18,w-20,22);x.fillStyle=bad?'#fff':'#7fe3a4';x.font='16px monospace';x.fillText('ATM-SSI-0'+(41+i)+'   '+(bad?'⚠ '+dashProb:'● ONLINE / NORMAL'),20,y)}},512,256);
- pln(dashTex,7,3.5,0,3.3,-5.8);bx(7.3,3.8,.2,0x111827,0,3.3,-5.9);
- pln(label('PT SSI – ATM MONITORING CENTER',7,.6),7,.6,0,5.4,-5.8);
- bx(4.4,.15,1.4,0x8d6e4b,0,.85,-2.6);[-2,2].forEach(x=>{bx(.15,.85,1.2,0x6b5236,x,.42,-2.6)});
- [-1.5,1.5].forEach(x=>{bx(.9,.55,.08,0x1c1c1c,x,1.35,-2.9);const s=tex((c,w,h)=>{c.fillStyle='#10304f';c.fillRect(0,0,w,h);c.fillStyle='#5ec8ff';for(let i=0;i<5;i++)c.fillRect(8,10+i*20,40+Math.random()*90,8)},128,128);pln(s,.82,.47,x,1.35,-2.85)});
- bx(.7,.12,.6,0x2d3748,-3.4,.95,-2.6);
- [-6,6].forEach(x=>{bx(2.4,.12,1.2,0x8d6e4b,x,.85,-3.8);bx(.9,.55,.08,0x1c1c1c,x,1.35,-4.1);bx(.8,.45,.02,0x1d4f7a,x,1.35,-4.05)});
- person(0x6d4c9f,0x222222,'',-6,-3,0);person(0x6d4c9f,0x222222,'',6,-3,0,0x111111);
- [-7.5,7.5].forEach(x=>{bx(.5,.5,.5,0x7a4b2a,x,.25,2);bx(.9,.9,.9,0x2e9e4f,x,1,2)});
- const off=person(0xffffff,0x1b2a41,'Petugas Monitoring',0,-3.5,0,0x5a2e1a);off.u.arms.forEach(a=>a.rotation.x=-.9);
- bx(.6,.12,.6,0x333333,0,.55,-3.5);
- crew.pl=person(0x1565c0,0x263238,'Kamu (Supervisor)',0,3.5,Math.PI);cam={p:[4.5,3,6],t:[0,1.5,-2]};R.setClearColor(0x9fb4c9)}
-function buildATM(){clr();S.background=new THREE.Color(0x87ceeb);S.fog=new THREE.Fog(0x87ceeb,18,45);
- bx(40,.2,30,0x5d7a54,0,-.15,0);bx(40,.12,8,0x555a62,0,0,4);bx(14,.16,4,0xb8b8b8,0,.02,-.3);
- bx(12,5,.5,0xd8cdb8,0,2.5,-3.2);bx(12,.5,1.2,0x0d47a1,0,5.1,-2.9);pln(label('ATM CENTER – PT SSI',6,.5),6,.5,0,5.1,-2.28);
- bx(1.3,2.3,1,0x37474f,0,1.15,-2.1);bx(1.1,.3,.1,0xc62828,0,2.4,-1.58);
- atmTex=tex((x,w,h)=>{x.fillStyle=atm.c;x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('ATM SSI',w/2,44);x.font='bold 26px sans-serif';x.fillText(atm.t,w/2,92)},256,128);
- pln(atmTex,.9,.5,0,1.75,-1.57);bx(.5,.08,.05,0x111,0,1.3,-1.58);bx(.5,.08,.05,0x222,0,1.15,-1.58);bx(.7,.5,.05,0x263238,0,.6,-1.58);
- bx(1.2,.35,.1,0x1b1b1b,0,.2,-1.57);
- const vb=bx(3.4,2,1.7,0xf5f5f5,-7,1.2,3.5);bx(1.3,1.5,1.7,0xf5f5f5,-5.05,1,3.5);bx(3.4,.3,1.72,0x0d47a1,-7,.9,3.5);pln(label('SSI CUSTODY',3,.5,'#fff','#0d47a1'),2.6,.4,-7,1.6,4.36);
- [-8,-5.8].forEach(x=>[2.6,4.4].forEach(z=>cyl(.4,.3,0x111,x,.4,z)));
- [-10,10,12].forEach((x,i)=>{bx(.5,2,.5,0x6b4a2b,x,1,-6-i);bx(2.2,2,2.2,0x2e7d32,x,3,-6-i)});
- cam={p:[3.5,2.6,5.5],t:[0,1.3,-1.2]}}
-function cassette(x,y,z,c=0xffc107){return bx(.55,.3,.7,c,x,y,z)}
-function toast(t,ms=2500){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e.h);if(ms)e.h=setTimeout(()=>e.style.display='none',ms)}
-async function cut(fn){$('dlg').style.display='none';$('fade').style.opacity=1;await sleep(650);fn();await sleep(250);$('fade').style.opacity=0;await sleep(600)}
-let score=0,mis=0;const hud=()=>{$('sc').textContent='⭐ '+score;$('mis').textContent='✖ '+mis};
-const sess=(n,l)=>{$('ses').textContent='SESSION '+n;$('loc').textContent=l};
-function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function choose(who,txt,opts,fb){return new Promise(r=>{$('dlg').style.display='block';$('who').textContent=who;$('fb').textContent=fb||'';$('txt').textContent=txt;const ch=$('ch');ch.innerHTML='';opts.forEach(o=>{const b=document.createElement('button');b.textContent=o.t;b.onclick=()=>r(o);ch.append(b)})})}
-function say(who,txt){return new Promise(r=>{$('dlg').style.display='block';$('who').textContent=who;$('fb').textContent='';$('txt').textContent=txt;const b=document.createElement('button');b.textContent='Lanjut ▶';b.onclick=r;$('ch').innerHTML='';$('ch').append(b)})}
-async function ask(who,txt,right,wrongs,okMsg,wrongMsg){const opts=shuffle([{t:right,ok:1},...wrongs.map(t=>({t}))]);let fb='';
- for(;;){const o=await choose(who,txt,opts,fb);if(o.ok){score+=10;hud();toast('✔ Benar! +10',1600);if(okMsg)await say('✔ SOP',okMsg);return}mis++;hud();fb='✖ Belum tepat. '+(wrongMsg||'Pikirkan lagi sesuai SOP, lalu coba kembali.')}}
-const P={cashout:{n:'Uang Habis (Cash Out)',team:'rep',act:'refill',res:1,job:'pengisian kaset box'},
-cashfull:{n:'Uang Penuh (Cash Full)',team:'col',act:'collect',res:1,job:'pengambilan kaset box'},
-handler:{n:'Cash Handler Faulted',team:'flm',act:'handler',job:'maintenance cash handler'},
-receipt:{n:'Receipt Printer Faulted',team:'flm',act:'receipt',job:'service receipt printer'},
-card:{n:'Card Reader Faulted',team:'flm',act:'card',job:'perbaikan card reader'},
-jarkom:{n:'Jarkom (Jaringan Putus)',team:'flm',act:'modem',res:1,job:'reset modem'}};
-const T={rep:'Tim Custody – Replenishment (isi uang)',col:'Tim Custody – Collecting (ambil uang)',flm:'Tim FLM – First Maintenance'};
-const A={refill:'Isi uang dari kaset box ke mesin ATM',collect:'Ambil kaset box dari mesin ATM',receipt:'Service receipt printer',card:'Perbaiki card reader',modem:'Reset modem',handler:'Cek & bersihkan jalur cash handler'};
-async function game(){score=0;mis=0;hud();const keys=Object.keys(P),k=keys[Math.random()*keys.length|0],p=P[k],cust=p.team!='flm';
- await cut(()=>{buildRoom();dashProb='';sess(1,'Ruang Monitoring ATM')});
- const pl=crew.pl,off=crew.find(c=>c.children.length>0&&c.position.z==-3.5);
- await say('Narator','SESSION 1 – Alarm berbunyi di ruang monitoring dashboard ATM PT SSI. Kamu masuk menemui petugas monitoring.');
- await goP(pl,0,-1.3);
- await ask('Kamu','Apa langkah pertamamu?','Tanyakan ke petugas monitoring problem apa yang terjadi',['Langsung berangkat ke lokasi ATM tanpa informasi','Abaikan alarm, tunggu sampai hilang sendiri','Matikan dashboard monitoring']);
- dashProb=p.n.toUpperCase();toast('🚨 ATM-SSI-044: '+p.n,4000);
- await say('Petugas Monitoring','Siap! Di dashboard ATM-SSI-044 muncul problem: '+p.n+'. Tim mana yang akan Anda kerahkan?');
- await ask('Kamu','Tim mana yang harus dikerahkan untuk '+p.n+'?',T[p.team],Object.keys(T).filter(x=>x!=p.team).map(x=>T[x]).concat(['Tim Marketing']).slice(0,3),'Tepat! '+T[p.team]+' dikerahkan sesuai SOP.','Cek lagi: problem apa yang tampil di dashboard dan siapa penanganannya?');
- await ask('Petugas Monitoring','Data apa yang wajib diberikan ke tim di lapangan?','ID ATM, lokasi, dan jenis problem',['Hanya nama petugas bank','Tidak perlu data apapun'],'Tim dibekali ID ATM, lokasi, dan jenis problem.');
- // SESSION 2
- await cut(()=>{buildATM();atm={t:p.n.toUpperCase().slice(0,18),c:'#b3261e'};atmTex.redraw();sess(2,'Lokasi Mesin ATM')});
- const pl2=person(0x1565c0,0x263238,'Kamu (Supervisor)',4,3,Math.PI);
- const col=cust?0x0b2a5b:0xef6c00,team=[person(col,0x222222,cust?'Custody 1':'FLM',-5,3.2,Math.PI/2)];
- if(cust)team.push(person(col,0x222222,'Custody 2',-5,4.2,Math.PI/2));
- const at=cust?[[-.8,-.6],[.8,-.6]]:[[0,-.6]];
- await say('Narator','SESSION 2 – Tim '+(cust?'Custody':'FLM')+' tiba di lokasi mesin ATM. Kamu juga memantau di sana.');
- await Promise.all([goP(pl2,2.3,1),...team.map((t,i)=>goP(t,at[i][0],at[i][1]))]);
- team.forEach(t=>t.rotation.y=Math.PI);
- await ask('Tim '+(cust?'Custody':'FLM'),'Sesampainya di lokasi, apa yang dilakukan lebih dulu?','Lapor tiba ke monitoring, pakai ID card/seragam & APD, cek area aman',['Langsung membuka mesin tanpa lapor','Menunggu nasabah mengambil uang'],'Monitoring mencatat kedatangan tim.');
- const wrongA=shuffle(Object.keys(A).filter(x=>x!=p.act)).slice(0,3).map(x=>A[x]);
- await ask('Tim '+(cust?'Custody':'FLM')+' bertanya','Problem tadi: '+p.n+'. Apa yang harus kita lakukan?',A[p.act],wrongA,'Betul! Tindakan dijalankan.','Tindakan itu tidak menyelesaikan '+p.n+'. Ulangi!');
- $('dlg').style.display='none';
- let cs;
- if(p.act=='refill'){cs=cassette(-.8-.2,1.1,.4);await carry(team[0],cs,0,-.2,1.1);toast('💵 Kaset box dimasukkan ke mesin ATM');await tw(cs,{x:0,y:.55,z:-1.95},1500);cs.visible=false;await sleep(500)}
- else if(p.act=='collect'){cs=cassette(0,.55,-1.9);toast('📦 Kaset box diambil dari mesin ATM');await tw(cs,{x:-.8,y:1.1,z:-.3},1500);await sleep(500)}
- else await work(team[0],3500,A[p.act]+'...');
- // SESSION 3
- sess(3,'Evaluasi Pekerjaan');
- const done=p.res?true:Math.random()<.5;
- if(done){atm={t:'NORMAL ✔',c:'#1b8a4b'};atmTex.redraw()}
- await say('Narator','SESSION 3 – Tim melaporkan hasil '+p.job+': '+(done?'pekerjaan SELESAI, ATM kembali normal.':'problem BELUM teratasi, mesin masih error.'));
- const jobQ=cust?'Apakah '+p.job+' sudah selesai? Apa keputusannya?':'Hasil '+p.job+' sudah dicek. Apa keputusannya?';
- await ask('Kamu',jobQ,done?'Pekerjaan selesai → petugas lapor & pulang':'Belum selesai → eskalasi ke Teknisi / SLM',
-  [done?'Belum selesai → eskalasi ke Teknisi / SLM':'Pekerjaan selesai → petugas pulang','Tinggalkan lokasi tanpa lapor'],done?'Selesai, tim boleh pulang setelah lapor.':'Problem belum tuntas, harus dieskalasi.','Sesuaikan keputusan dengan hasil pekerjaan tim.');
- let helpers=[];
- if(!done){
-  await cut(()=>{buildRoom();dashProb=p.n.toUpperCase()+' – ESKALASI';sess(3,'Ruang Monitoring – Eskalasi')});
-  const o=crew.find(c=>c.position.z==-3.5),pm=crew.pl;pm.position.z=-1.3;
-  await ask('Petugas Monitoring','Problem belum selesai oleh FLM. Siapa yang saya hubungi?','Hubungi SLM / Teknisi',['Hubungi Marketing','Biarkan ATM tetap error'],'Monitoring menghubungi SLM / Teknisi.');
-  toast('📞 Monitoring menghubungi SLM / Teknisi...',2500);await sleep(2800);
-  await cut(()=>{buildATM();atm={t:p.n.toUpperCase().slice(0,18),c:'#b3261e'};atmTex.redraw();sess(3,'Lokasi ATM – Teknisi & FLM')});
-  const f=person(0xef6c00,0x222222,'FLM',-.8,-.6,Math.PI),tk=person(0x2e7d32,0x222222,'Teknisi / SLM',12,3,-Math.PI/2),pm2=person(0x1565c0,0x263238,'Kamu (Supervisor)',2.3,1,Math.PI);
-  await say('Narator','Teknisi tiba di lokasi bersama tim FLM.');await goP(tk,.8,-.6);tk.rotation.y=Math.PI;
-  await ask('Teknisi','Bagaimana kita menyelesaikannya?','Kerjakan bersama FLM sampai tuntas, lalu test transaksi',['Cukup lihat dari jauh','Tinggalkan mesin dan buat tiket baru'],'Teknisi & FLM bekerja bersama.');
-  $('dlg').style.display='none';f.u.work=tk.u.work=true;toast('🔧 Teknisi & FLM bekerja bersama...',3800);await sleep(4200);f.u.work=tk.u.work=false;
-  atm={t:'NORMAL ✔',c:'#1b8a4b'};atmTex.redraw();helpers=[f,tk,pm2];
-  await ask('Kamu','Pekerjaan sudah tuntas. Langkah terakhir?','Lapor ke monitoring, test transaksi, tutup tiket',['Pulang tanpa laporan','Biarkan tiket tetap terbuka'],'Tiket ditutup, ATM normal kembali.');
- } else {
-  await ask('Kamu','Sebelum tim pulang, apa yang dilakukan?','Lapor ke monitoring dan tutup tiket',['Langsung pulang tanpa lapor','Tinggalkan kaset box di jalan'],'Laporan selesai dan tiket ditutup.');helpers=[...team,pl2]}
- $('dlg').style.display='none';toast('🏠 Petugas pulang. ATM normal!',3000);
- const va=crew.filter(c=>c!=helpers[helpers.length-1]);await Promise.all(crew.filter(c=>c.u).map(c=>goP(c,-7+Math.random()*2,5.6)));await sleep(400);
- const st=mis==0?3:mis<=2?2:1;
- $('ov').innerHTML='<div class="card"><h1>'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</h1><p><b>Misi selesai!</b> Problem: '+p.n+'</p><p>Skor '+score+' · Jawaban salah '+mis+'</p><p>SOP PT SSI: Monitor → Kerahkan tim → Tindakan di lokasi → Evaluasi → Eskalasi bila perlu.</p><button id="again">🔁 Main Lagi (problem acak)</button></div>';
- $('ov').style.display='flex';$('again').onclick=()=>{$('ov').style.display='none';game()}}
-const clock=new THREE.Clock();let wt=0;
-(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);wt+=dt;
- crew.forEach(g=>{const u=g.u;if(!u)return;let mv=false;
-  if(u.to){const dx=u.to[0]-g.position.x,dz=u.to[1]-g.position.z,d=Math.hypot(dx,dz);if(d<.06){const r=u.to[2];u.to=null;r&&r()}else{mv=true;g.position.x+=dx/d*2.2*dt;g.position.z+=dz/d*2.2*dt;g.rotation.y=Math.atan2(dx,dz)}}
-  const s=mv?Math.sin(wt*9)*.7:0;u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;
-  if(u.work){u.arms[0].rotation.x=-1.3+Math.sin(wt*12)*.35;u.arms[1].rotation.x=-1.3-Math.sin(wt*12)*.35}else if(mv){u.arms[0].rotation.x=-s;u.arms[1].rotation.x=s}else if(!(g.children.length>0&&g.position.z==-3.5)){u.arms[0].rotation.x*=.85;u.arms[1].rotation.x*=.85}
-  g.position.y=mv?Math.abs(Math.sin(wt*9))*.05:0});
- if(dashTex&&(Date.now()%500<40))dashTex.redraw();
- C.position.set(cam.p[0]+Math.sin(wt*.3)*.6,cam.p[1],cam.p[2]);C.lookAt(...cam.t);R.render(S,C)})();
-$('go').onclick=()=>{$('ov').style.display='none';game()};
-buildRoom();
-</script></body></html>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const css=h=>'#'+h.toString(16).padStart(6,'0');
+if(typeof THREE==='undefined'){$('#nogl').style.display='flex';return}
+const V3=THREE.Vector3, v3=(x,y,z)=>new V3(x,y,z);
+
+/* ---------- AUDIO ---------- */
+let AC=null,muted=false;
+function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function tone(f,d=.12,type='sine',vol=.07,when=0){if(!AC||muted)return;try{const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sfx={click:()=>tone(700,.05,'square',.04),ok:()=>{tone(523,.12,'triangle',.09);tone(659,.12,'triangle',.09,.1);tone(784,.2,'triangle',.09,.2)},bad:()=>{tone(180,.25,'sawtooth',.07);tone(130,.3,'sawtooth',.07,.12)},alarm:()=>{for(let i=0;i<4;i++)tone(i%2?880:660,.15,'square',.05,i*.18)},door:()=>tone(110,.3,'square',.05),done:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.09,i*.14))},ring:()=>{for(let i=0;i<3;i++)tone(1000,.12,'sine',.07,i*.25)}};
+
+/* ---------- THREE INIT ---------- */
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true})}catch(e){$('#nogl').style.display='flex';return}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,1,.1,400);
+const hemi=new THREE.HemisphereLight(0xffffff,0x8899aa,.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});sun.shadow.bias=-.0006;
+sun.position.set(10,22,12);scene.add(sun);scene.add(sun.target);
+const roomLight=new THREE.PointLight(0xbfd8ff,.55,40);roomLight.position.set(0,7,0);scene.add(roomLight);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?78:55;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ---------- FACTORIES ---------- */
+function box(w,h,d,color,x=0,y=0,z=0,parent=null,o={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),o.mat||new THREE.MeshStandardMaterial({color,roughness:o.r??.55,metalness:o.m??.05,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:o.op!==undefined,opacity:o.op??1}));
+  m.position.set(x,y,z);m.castShadow=o.cs!==false;m.receiveShadow=o.rs!==false;if(parent)parent.add(m);return m}
+function cyl(rt,rb,h,color,x=0,y=0,z=0,parent=null,o={}){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,o.seg||16),new THREE.MeshStandardMaterial({color,roughness:o.r??.6,metalness:o.m??.05,emissive:o.e??0}));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m}
+function ctex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn&&fn(g,w,h);const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;return{tex,c,g}}
+function screenMat(tex){return new THREE.MeshBasicMaterial({map:tex})}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function studTex(base,rep,stud){const t=ctex(128,128,(g,w,h)=>{g.fillStyle=css(base);g.fillRect(0,0,w,h);g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;g.strokeRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(64,64,20,0,7);g.fill();g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.arc(64,68,20,0,3.2);g.fill()}).tex;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);return t}
+function checkTex(a,b,rep){const t=ctex(128,128,(g)=>{g.fillStyle=css(a);g.fillRect(0,0,128,128);g.fillStyle=css(b);g.fillRect(0,0,64,64);g.fillRect(64,64,64,64)}).tex;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);return t}
+function faceTex(skin){return ctex(128,128,g=>{g.fillStyle=css(skin);g.fillRect(0,0,128,128);g.fillStyle='#1a1a1a';g.beginPath();g.ellipse(44,58,7,10,0,0,7);g.fill();g.beginPath();g.ellipse(84,58,7,10,0,0,7);g.fill();g.fillStyle='#fff';g.fillRect(41,52,4,4);g.fillRect(81,52,4,4);g.strokeStyle='#1a1a1a';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(64,72,22,.25,Math.PI-.25);g.stroke()}).tex}
+function tagSprite(text,color){
+  const t=ctex(320,72,(g,w,h)=>{g.fillStyle='rgba(0,0,0,.6)';rr(g,2,6,w-4,h-12,18);g.fill();g.fillStyle=color||'#fff';g.font='bold 30px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+1)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t.tex,transparent:true}));s.scale.set(1.9,.43,1);return s}
+const talkSprite=(()=>{const t=ctex(128,128,(g)=>{g.font='84px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('💬',64,70)});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t.tex,transparent:true,depthTest:false}));s.scale.set(.9,.9,1);s.renderOrder=10;return s})();
+
+const chars=[];
+function makeChar(o){
+  const g=new THREE.Group(),P={};const skin=o.skin??0xf3c89a;
+  for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(s*.25,1,0);box(.5,.82,.5,o.pants,0,-.41,0,pv);box(.52,.2,.52,o.shoe??0x1a1a1a,0,-.9,0,pv);g.add(pv);P[s<0?'legL':'legR']=pv}
+  box(1,1,.5,o.shirt,0,1.5,0,g);
+  if(o.vest){box(1.05,.92,.55,o.vest,0,1.52,0,g);box(.12,.92,.56,0xffd600,-.3,1.52,0,g);box(.12,.92,.56,0xffd600,.3,1.52,0,g)}
+  if(o.tie)box(.14,.7,.03,o.tie,0,1.55,.27,g);
+  if(o.badge)box(.22,.3,.03,0xffffff,.28,1.62,.28,g);
+  for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(s*.75,1.95,0);box(.5,.72,.5,o.sleeve??o.shirt,0,-.36,0,pv);box(.5,.28,.5,skin,0,-.86,0,pv);g.add(pv);P[s<0?'armL':'armR']=pv}
+  const ft=faceTex(skin),sm=new THREE.MeshStandardMaterial({color:skin,roughness:.6});
+  const hm=[sm,sm,sm,sm,new THREE.MeshStandardMaterial({map:ft,roughness:.6}),sm];
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.62,.62),hm);head.position.y=2.33;head.castShadow=true;g.add(head);
+  if(o.hair!==undefined){box(.66,.16,.66,o.hair,0,2.68,0,g);box(.66,o.long?.9:.45,.14,o.hair,0,o.long?2.2:2.45,-.26,g);if(o.long){box(.1,.5,.4,o.hair,-.33,2.2,-.05,g);box(.1,.5,.4,o.hair,.33,2.2,-.05,g)}}
+  if(o.cap){box(.68,.18,.68,o.cap,0,2.7,0,g);box(.68,.05,.34,o.cap,0,2.63,.46,g)}
+  if(o.helmet){const h=new THREE.Mesh(new THREE.SphereGeometry(.43,18,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:o.helmet,roughness:.35}));h.position.y=2.55;h.scale.y=.95;h.castShadow=true;g.add(h);cyl(.5,.5,.05,o.helmet,0,2.56,.05,g);box(.08,.1,.9,o.helmet,0,2.98,0,g)}
+  if(o.headset){box(.7,.06,.1,0x222222,0,2.7,0,g);box(.12,.22,.2,0x222222,-.36,2.33,0,g);box(.12,.22,.2,0x222222,.36,2.33,0,g);box(.05,.05,.3,0x222222,.3,2.2,.3,g)}
+  const tag=tagSprite(o.name,o.tagColor);tag.position.y=3.35;g.add(tag);
+  g.userData={parts:P,name:o.name,color:o.tagColor||'#00a2ff',ph:0,walking:false,seated:false,working:false,carry:false,tagSprite:tag};
+  g.traverse(m=>{if(m.isMesh){m.castShadow=true}});
+  return g}
+function addChar(c,x,y,z,ry=0){c.position.set(x,y,z);c.rotation.y=ry;c.visible=true;scene.add(c);if(!chars.includes(c))chars.push(c);return c}
+function rmChar(c){scene.remove(c);const i=chars.indexOf(c);if(i>=0)chars.splice(i,1)}
+
+/* ---------- ROOM ---------- */
+const room=new THREE.Group();scene.add(room);
+const dash=ctex(1024,512);
+const LOCS=['Mall Nusantara Lt.1','Kantor Cabang Sudirman','Stasiun Kota','RS Harapan Sehat','Minimarket Jl. Merdeka','Kampus Mandiri','Terminal Bandara 2','SPBU Tol KM 24','Pasar Modern Timur','Hotel Bintang Lima','Pusat Grosir Barat','Gedung Perkantoran Pusat'];
+const ledList=[];
+(function buildRoom(){
+  const g=room;
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(22,18),new THREE.MeshStandardMaterial({map:checkTex(0x6f7b8f,0x5f6b7e,[11,9]),roughness:.8}));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,-.5);fl.receiveShadow=true;g.add(fl);
+  box(22,9,.4,0x1d2a44,0,4.5,-8.2,g);box(.4,9,18,0x22314f,-11,4.5,-.5,g);box(.4,9,18,0x22314f,11,4.5,-.5,g);
+  box(22,1.1,.45,0x2d4066,0,.55,-8.15,g);box(.45,1.1,18,0x2d4066,-10.95,.55,-.5,g);box(.45,1.1,18,0x2d4066,10.95,.55,-.5,g);
+  box(12.6,6.1,.3,0x0a0e16,0,4.7,-7.85,g);
+  const ds=new THREE.Mesh(new THREE.PlaneGeometry(12.2,5.7),screenMat(dash.tex));ds.position.set(0,4.7,-7.68);g.add(ds);
+  // logo & SOP poster
+  const lg=ctex(512,256,(c,w,h)=>{c.fillStyle='#0b3d7a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 120px Fredoka,sans-serif';c.textAlign='center';c.fillText('PT SSI',w/2,130);c.font='32px Fredoka,sans-serif';c.fillText('SOP · Safety · Service',w/2,190)}).tex;
+  const lp=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),screenMat(lg));lp.position.set(-10.7,5,-1);lp.rotation.y=Math.PI/2;g.add(lp);
+  const sp=ctex(512,640,(c,w,h)=>{c.fillStyle='#f4f1e6';c.fillRect(0,0,w,h);c.fillStyle='#c62828';c.fillRect(0,0,w,70);c.fillStyle='#fff';c.font='bold 40px Fredoka,sans-serif';c.textAlign='center';c.fillText('ALUR SOP ATM',w/2,50);c.fillStyle='#222';c.textAlign='left';c.font='28px Fredoka,sans-serif';['1. Terima alarm dashboard','2. Identifikasi problem','3. Buat tiket & catat waktu','4. Kerahkan tim yang tepat','5. Pantau di lokasi','6. Selesai → pulang','7. Belum → eskalasi SLM'].forEach((t,i)=>c.fillText(t,30,130+i*62))}).tex;
+  const spp=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3.25),screenMat(sp));spp.position.set(10.7,4.3,-2);spp.rotation.y=-Math.PI/2;g.add(spp);
+  // desk
+  box(7.6,.2,1.9,0x8d6e4b,0,1.5,-3.8,g);box(7.6,1.4,.1,0x6d5238,0,.7,-2.9,g);box(.1,1.4,1.9,0x6d5238,-3.75,.7,-3.8,g);box(.1,1.4,1.9,0x6d5238,3.75,.7,-3.8,g);
+  for(const x of[-2.3,0,2.3]){const m=new THREE.Group();m.position.set(x,1.6,-3.7);m.rotation.y=Math.PI;box(.6,.08,.4,0x222,0,.04,0,m);box(.12,.5,.12,0x222,0,.3,0,m);box(1.9,1.15,.1,0x15181f,0,1.05,0,m);const s=new THREE.Mesh(new THREE.PlaneGeometry(1.74,.99),screenMat(dash.tex));s.position.set(0,1.05,.056);m.add(s);g.add(m)}
+  box(1.2,.05,.4,0x1c1c1c,.2,1.64,-4.5,g);box(.35,.04,.25,0x111,1.4,1.63,-4.5,g);
+  // chair
+  box(1.1,.12,1.0,0x222a3a,0,.9,-5.85,g);box(1.1,1.2,.12,0x222a3a,0,1.6,-6.4,g);cyl(.08,.08,.8,0x444,0,.45,-5.85,g);cyl(.55,.55,.07,0x333,0,.05,-5.85,g);
+  // racks
+  for(const z of[-6.2,-4.2]){box(1.4,5,1.4,0x151a24,-10,2.5,z,g);for(let i=0;i<16;i++){const col=[0x00ff6a,0x00ff6a,0xffb300,0x00b0ff][i%4];const l=box(.12,.08,.04,col,-9.3,.8+i*.27,z+(i%2?.3:-.3),g,{e:col,cs:false});ledList.push(l)}}
+  // plants
+  for(const p of[[9.6,-6.8],[-9.4,5.2],[9.6,5.2]]){cyl(.45,.35,.6,0xb25b3a,p[0],.3,p[1],g);box(.9,.9,.9,0x2e8b3e,p[0],1.0,p[1],g);box(.6,.6,.6,0x3fae52,p[0],1.6,p[1],g)}
+  // sofa / ambient
+  box(2.8,.5,1,0x3c5a88,6.6,.45,5.4,g);box(2.8,.8,.25,0x3c5a88,6.6,.95,5.8,g);
+  // ceiling light panels
+  for(const x of[-6,0,6])for(const z of[-5,0,4]){box(3,.1,1.2,0xffffff,x,8.55,z,g,{e:0xcfe3ff,ei:1.4,cs:false})}
+})();
+function drawDash(){
+  const g=dash.g,W=1024,H=512,S=window._S||{};
+  g.fillStyle='#0a1426';g.fillRect(0,0,W,H);
+  g.fillStyle='#12345f';g.fillRect(0,0,W,64);g.fillStyle='#fff';g.font='bold 30px Fredoka,Segoe UI,sans-serif';g.textAlign='left';g.fillText('PT SSI · ATM MONITORING DASHBOARD',20,42);
+  const d=new Date();g.textAlign='right';g.font='26px monospace';g.fillText(d.toTimeString().slice(0,8),W-20,42);
+  const blink=Math.floor(Date.now()/450)%2===0;const mode=S.dash||'normal';
+  const cw=240,ch=96,gx=16,gy=14,ox=16,oy=82;
+  for(let i=0;i<12;i++){
+    const cx=ox+(i%4)*(cw+gx),cy=oy+Math.floor(i/4)*(ch+gy);const tgt=S.atmIdx===i&&mode!=='normal';
+    let col='#12452a',tx='IN SERVICE',tc='#7dffa8';
+    if(tgt&&mode==='alert'){col=blink?'#b71c1c':'#6a1010';tx=S.prob?S.prob.tag:'FAULT';tc='#fff'}
+    if(tgt&&mode==='prog'){col='#9a6a00';tx='TEAM DISPATCHED';tc='#fff'}
+    if(tgt&&mode==='ok'){col='#12452a'}
+    g.fillStyle=col;rr(g,cx,cy,cw,ch,12);g.fill();g.fillStyle=tc;g.textAlign='left';g.font='bold 22px Fredoka,Segoe UI,sans-serif';
+    const id=tgt&&S.atm?S.atm.id:'ATM-'+(2000+i*37);g.fillStyle='#fff';g.fillText(id,cx+12,cy+30);
+    g.font='15px Fredoka,Segoe UI,sans-serif';g.fillStyle='#d9e6ff';g.fillText((LOCS[i]||'').slice(0,26),cx+12,cy+54);
+    g.fillStyle=tc;g.font='bold 17px Fredoka,Segoe UI,sans-serif';g.fillText('● '+tx,cx+12,cy+82)}
+  g.fillStyle='#0f2038';g.fillRect(0,H-46,W,46);g.fillStyle=mode==='alert'?(blink?'#ff8a80':'#fff'):'#9fc2ff';g.font='20px Fredoka,Segoe UI,sans-serif';g.textAlign='left';
+  g.fillText(mode==='alert'&&S.prob?`⚠ ALERT ${S.atm.id} — ${S.prob.tag} — ${S.atm.loc}`:mode==='prog'?`🛠 Tiket aktif ${S.atm.id} — tim menuju lokasi`:'✔ Semua ATM terpantau normal',16,H-15);
+  dash.tex.needsUpdate=true}
+
+/* ---------- SITE ---------- */
+const site=new THREE.Group();scene.add(site);
+const atmScr=ctex(512,384);
+const ATM={group:new THREE.Group(),door:null,cas:[],mods:{},modemLEDs:[],fault:null,modemMode:'off',pos:v3(0,0,-3.2)};
+function drawAtmScreen(mode,sub1,sub2){
+  const g=atmScr.g,w=512,h=384;
+  if(mode==='fault'){g.fillStyle='#4a0d0d';g.fillRect(0,0,w,h);g.fillStyle='#ff5252';g.font='bold 44px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.fillText('⚠ OUT OF SERVICE',w/2,130);g.fillStyle='#fff';g.font='bold 34px Fredoka,Segoe UI,sans-serif';g.fillText(sub1||'',w/2,200);g.font='26px Fredoka,Segoe UI,sans-serif';g.fillStyle='#ffd0d0';g.fillText(sub2||'',w/2,250);g.fillText('Mohon maaf atas ketidaknyamanan',w/2,320)}
+  else if(mode==='work'){g.fillStyle='#3d2e00';g.fillRect(0,0,w,h);g.fillStyle='#ffd23f';g.font='bold 40px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.fillText('🛠 MAINTENANCE',w/2,170);g.font='28px Fredoka,Segoe UI,sans-serif';g.fillStyle='#fff';g.fillText('Sedang diperbaiki petugas',w/2,230)}
+  else{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0b4fa8');gr.addColorStop(1,'#0a2b66');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='bold 46px Fredoka,Segoe UI,sans-serif';g.textAlign='center';g.fillText('ATM CENTER',w/2,120);g.font='30px Fredoka,Segoe UI,sans-serif';g.fillText('Silakan masukkan kartu Anda',w/2,210);g.fillStyle='#7dffa8';g.fillText('● IN SERVICE',w/2,300)}
+  atmScr.tex.needsUpdate=true}
+function makeCassette(color){
+  const g=new THREE.Group();const body=box(.9,.5,1,color,0,0,0,g);box(.92,.05,1.02,0xffffff,0,.2,0,g,{cs:false});
+  box(.92,.4,.06,0x20242c,0,0,.53,g);box(.34,.06,.08,0xcfd8dc,0,.05,.58,g);const led=box(.07,.07,.02,0x00ff6a,.32,-.12,.57,g,{e:0x00ff6a,cs:false});
+  g.userData={body,led};return g}
+function setCas(c,color,led){c.userData.body.material.color.setHex(color);c.userData.led.material.color.setHex(led);c.userData.led.material.emissive.setHex(led)}
+function makeModule(kind){
+  const g=new THREE.Group();let body;
+  if(kind==='printer'){body=box(.92,.42,.9,0xd0d4da,0,0,0,g);const r=cyl(.17,.17,.5,0xffffff,-.1,.2,-.1,g);r.rotation.z=Math.PI/2;box(.5,.04,.1,0x111,.1,0,.46,g);box(.3,.01,.25,0xffffff,.1,-.02,.55,g,{cs:false})}
+  if(kind==='cash'){body=box(.92,.42,.9,0x2b2f38,0,0,0,g);for(const x of[-.28,0,.28]){const r=cyl(.07,.07,.2,0x2ecc71,x,0,.46,g);r.rotation.z=Math.PI/2;r.rotation.y=Math.PI/2}}
+  if(kind==='card'){body=box(.92,.42,.9,0x23324f,0,0,0,g);box(.6,.06,.04,0x00b0ff,0,.05,.46,g,{e:0x00b0ff,cs:false})}
+  g.userData={body,base:g.position.clone()};return g}
+function setModulePulse(m,on){const mat=m.userData.body.material;mat.emissive.setHex(on?0xff2200:0);mat.emissiveIntensity=on?.5:1}
+(function buildSite(){
+  const g=site;
+  const grass=new THREE.Mesh(new THREE.PlaneGeometry(160,100),new THREE.MeshStandardMaterial({map:studTex(0x4f9d3a,[80,50]),roughness:.9}));grass.rotation.x=-Math.PI/2;grass.position.set(0,-.02,-20);grass.receiveShadow=true;g.add(grass);
+  const sw=new THREE.Mesh(new THREE.PlaneGeometry(60,8.5),new THREE.MeshStandardMaterial({map:checkTex(0xc9c9c9,0xbdbdbd,[30,4]),roughness:.8}));sw.rotation.x=-Math.PI/2;sw.position.set(0,0,1.5);sw.receiveShadow=true;g.add(sw);
+  box(160,.04,7.5,0x2b2d31,0,0,10.8,g,{cs:false});for(let x=-76;x<80;x+=6)box(2.6,.05,.25,0xffd54f,x,.03,10.8,g,{cs:false});
+  box(160,.12,.3,0x999,0,.06,7,g);
+  // building
+  box(24,9,1,0xe8dcc0,0,4.5,-4.7,g);box(26,.6,1.6,0x34495e,0,9.2,-4.5,g);
+  for(const x of[-9,-6,6,9])for(const y of[2.5,6]){box(1.8,1.8,.12,0x7fb8e6,x,y,-4.15,g,{e:0x1a4a7a,ei:.4})}
+  box(7,5,.3,0x14305c,0,2.9,-4.1,g);
+  // canopy
+  box(8,.3,3.4,0x14305c,0,5.5,-2.6,g);for(const x of[-3.7,3.7])box(.3,5.5,.3,0xcfd8dc,x,2.75,-1.1,g);
+  const sg=ctex(512,128,(c,w,h)=>{c.fillStyle='#0d2b5a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 62px Fredoka,sans-serif';c.textAlign='center';c.fillText('ATM CENTER 24 JAM',w/2,82)}).tex;
+  const sgp=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),screenMat(sg));sgp.position.set(0,6.4,-1.52);g.add(sgp);box(6.2,1.7,.2,0x0d2b5a,0,6.4,-1.66,g);
+  // ATM
+  const A=ATM.group;A.position.copy(ATM.pos);g.add(A);
+  const body=0x2f4a7d,dark=0x161c2c;
+  box(2.4,1.95,1.5,body,0,2.525,0,A);box(2.46,.14,1.56,0x4d6ea8,0,3.55,0,A);
+  box(2.4,1.4,.1,dark,0,.85,-.7,A);box(.1,1.4,1.5,dark,-1.15,.85,0,A);box(.1,1.4,1.5,dark,1.15,.85,0,A);box(2.4,.1,1.5,dark,0,.1,0,A);box(2.4,.1,1.5,0x24304d,0,1.55,0,A);box(.05,1.35,1.4,0x2b3350,0,.85,0,A);
+  box(1.5,1.1,.05,0x0b0b0b,0,2.85,.76,A);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.0),screenMat(atmScr.tex));scr.position.set(0,2.85,.79);A.add(scr);
+  box(2.0,.12,.5,0x4a5f8a,0,2.08,1,A);
+  for(let i=0;i<12;i++)box(.16,.05,.16,0xd7dde8,-.35+(i%3)*.35,2.16,.85+Math.floor(i/3)*.1,A,{cs:false});
+  box(.5,.2,.06,0x111,-.78,2.52,.78,A);box(.34,.03,.02,0x00ff6a,-.78,2.52,.815,A,{e:0x00ff6a,cs:false});
+  box(.46,.12,.06,0x111,.78,2.52,.78,A);box(.3,.01,.2,0xffffff,.78,2.47,.9,A,{cs:false});
+  box(1.2,.22,.06,0x111,0,1.82,.78,A);box(1.0,.03,.02,0xffd23f,0,1.82,.815,A,{e:0xffd23f,cs:false});
+  // door
+  const dp=new THREE.Group();dp.position.set(-1.1,.85,.78);A.add(dp);ATM.door=dp;
+  box(2.2,1.4,.08,0x3a5a95,1.1,0,0,dp);box(.08,.5,.1,0xcfd8dc,1.95,0,.07,dp);box(2.0,.05,.02,0xffffff,1.1,.55,.05,dp,{cs:false});
+  // modules
+  const c0=makeCassette(0x1e88e5),c1=makeCassette(0x1e88e5);c0.position.set(-.55,1.15,0);c1.position.set(-.55,.55,0);A.add(c0,c1);ATM.cas=[c0,c1];
+  const pr=makeModule('printer'),ch=makeModule('cash'),cr=makeModule('card');pr.position.set(.55,1.28,0);ch.position.set(.55,.8,0);cr.position.set(.55,.32,0);
+  for(const m of[pr,ch,cr]){m.userData.base=m.position.clone();A.add(m)}ATM.mods={printer:pr,cash:ch,card:cr};
+  // modem
+  const md=new THREE.Group();md.position.set(3.6,1.8,-3.95);g.add(md);box(1.1,.55,.3,0x232a38,0,0,0,md);cyl(.04,.04,.7,0x111,.4,.6,0,md);
+  for(let i=0;i<3;i++)ATM.modemLEDs.push(box(.1,.1,.04,0x333333,-.3+i*.22,0,.17,md,{mat:new THREE.MeshStandardMaterial({color:0x333333,emissive:0x000000}),cs:false}));
+  const ml=ctex(256,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#111';c.font='bold 40px Fredoka,sans-serif';c.textAlign='center';c.fillText('MODEM',w/2,46)}).tex;const mp=new THREE.Mesh(new THREE.PlaneGeometry(.6,.15),screenMat(ml));mp.position.set(.2,-.2,.16);md.add(mp);
+  // trees, lamps, bench, bushes
+  function tree(x,z,s=1){const t=new THREE.Group();t.position.set(x,0,z);box(.5*s,2.2*s,.5*s,0x7b4a26,0,1.1*s,0,t);box(2.4*s,1.6*s,2.4*s,0x2e8b3e,0,2.9*s,0,t);box(1.7*s,1.3*s,1.7*s,0x3fae52,0,4.1*s,0,t);box(1.0*s,.9*s,1.0*s,0x49c25f,0,5*s,0,t);g.add(t)}
+  [[-14,-6],[14,-6],[-20,-2],[20,-1],[-25,-9],[26,-8],[-9,-9],[10,-10],[-32,-4],[34,-5]].forEach((p,i)=>tree(p[0],p[1],.9+(i%3)*.15));
+  for(const x of[-11,-3,5,13]){cyl(.08,.1,4.5,0x455a64,x,2.25,6.4,g);box(.9,.18,.4,0xfff3c4,x+.3,4.5,6.4,g,{e:0xfff3c4,cs:false})}
+  box(2.6,.2,.8,0x8d6e4b,-6.5,.8,4.4,g);box(2.6,.6,.12,0x8d6e4b,-6.5,1.2,4.1,g);box(.15,.8,.7,0x444,-7.6,.4,4.4,g);box(.15,.8,.7,0x444,-5.4,.4,4.4,g);
+  for(const x of[-7,-4.5,4.8,7])box(1.3,.8,1,0x2f7d3a,x,.4,-3.4,g);
+  // clouds
+  g.userData.clouds=[];for(let i=0;i<7;i++){const c=new THREE.Group();c.position.set(-70+i*24,22+(i%3)*4,-45-(i%2)*15);for(let j=0;j<4;j++)box(5+j%2*2,2,3.5,0xffffff,j*3.2-4,j%2,0,c,{cs:false,e:0xdde8ff,ei:.35});g.add(c);g.userData.clouds.push(c)}
+})();
+function makeVehicle(kind,label,color){
+  const g=new THREE.Group();const wheels=[];
+  if(kind==='van'){box(2.6,2.4,4.6,0xf5f5f5,0,1.75,-.6,g);box(2.6,1.5,1.7,0xf5f5f5,0,1.3,2.55,g);box(2.4,.7,.1,0x223344,0,1.7,3.42,g);box(2.64,.5,4.64,color,0,1.3,-.6,g);box(2.64,.5,1.74,color,0,.95,2.55,g)}
+  else{box(2.1,.9,4.2,color,0,.95,0,g);box(1.85,.8,2.2,color,0,1.8,-.2,g);box(1.9,.5,2.0,0x223344,0,1.85,-.2,g)}
+  for(const sx of[-1,1])for(const z of(kind==='van'?[-2,2.2]:[-1.3,1.4])){const w=cyl(.55,.55,.4,0x111,sx*(kind==='van'?1.3:1.05),.55,z,g);w.rotation.z=Math.PI/2;wheels.push(w)}
+  for(const sx of[-.8,.8])box(.4,.2,.05,0xfff3c4,sx,.95,kind==='van'?3.45:2.12,g,{e:0xfff3c4,cs:false});
+  const lt=ctex(512,160,(c,w,h)=>{c.fillStyle='rgba(0,0,0,0)';c.clearRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 70px Fredoka,sans-serif';c.textAlign='center';c.fillText(label,w/2,100)}).tex;
+  for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(kind==='van'?4:3,1.1),new THREE.MeshBasicMaterial({map:lt,transparent:true}));p.position.set(s*(kind==='van'?1.34:1.07),kind==='van'?1.3:.97,kind==='van'?-.6:0);p.rotation.y=s*Math.PI/2;g.add(p)}
+  g.userData.wheels=wheels;return g}
+const VEH={van:makeVehicle('van','PT SSI CUSTODY',0x0d47a1),flm:makeVehicle('car','PT SSI · FLM',0xef6c00),tek:makeVehicle('car','PT SSI · SLM',0x2e7d32)};
+const PARK={van:v3(-6,0,8.2),flm:v3(-6,0,8.2),tek:v3(6.5,0,8.2)};
+for(const k in VEH){VEH[k].visible=false;VEH[k].rotation.y=Math.PI/2;site.add(VEH[k])}
+function drive(v,toX,dur,fromX){return new Promise(res=>{const z=v.position.z;v.visible=true;const x0=fromX??v.position.x;let last=x0;tween(dur,k=>{const x=x0+(toX-x0)*k;v.position.set(x,0,z);const d=x-last;last=x;v.userData.wheels.forEach(w=>w.rotation.x-=d/.55)},t=>1-Math.pow(1-t,2.2)).then(res)})}
+
+/* ---------- ENGINE ---------- */
+const tasks=[];
+function tween(dur,fn,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2){return new Promise(res=>{let t=0;tasks.push({upd(dt){t+=dt;const k=Math.min(1,t/dur);fn(ease(k));if(k>=1){res();return true}return false}})})}
+function faceDir(c,d,dt,rate=10){const a=Math.atan2(d.x,d.z);let diff=a-c.rotation.y;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;c.rotation.y+=diff*Math.min(1,rate*dt)}
+function walk(c,to,speed=3.4){return new Promise(res=>{const t=to.clone();t.y=c.position.y;tasks.push({upd(dt){const d=t.clone().sub(c.position);d.y=0;const L=d.length();if(L<.08){c.userData.walking=false;res();return true}d.normalize();c.position.addScaledVector(d,Math.min(L,speed*dt));faceDir(c,d,dt);c.userData.walking=true;return false}})})}
+async function walkPath(c,pts,speed){for(const p of pts)await walk(c,p,speed)}
+function face(c,p){c.rotation.y=Math.atan2(p.x-c.position.x,p.z-c.position.z)}
+const ADIR=v3(0,0,-1);
+const cam={pos:v3(),look:v3(),gp:v3(),gl:v3(),drag:0,dragP:0,zoom:1};
+function shot(px,py,pz,lx,ly,lz,snap){cam.gp.set(px,py,pz);cam.gl.set(lx,ly,lz);if(snap){cam.pos.copy(cam.gp);cam.look.copy(cam.gl)}}
+const SH={
+  roomWide:[6.5,4.6,6.5,0,2.4,-3],roomOff:[4.6,5.9,1.8,0,2.0,-4.9],roomScr:[0,3.8,2.6,0,4.4,-7.5],
+  siteWide:[13,6,16,-2,1.5,2],siteAtm:[1.8,5.4,6.4,1.0,1.7,-2.4],siteModem:[7.6,3.1,3.6,3.4,1.7,-3.2],siteVan:[-1,3.6,15,-6,1.2,8],siteIn:[2.6,4.2,2.4,.4,1.7,-3],siteTek:[8,3.4,13,6.5,1.2,8]
+};
+function goShot(n,snap){shot(...SH[n],snap)}
+const keys={};let control=false;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'||e.code==='Enter'){if(nextRes){e.preventDefault();const r=nextRes;nextRes=null;r()}else if(typing){e.preventDefault();typing()}}
+  if(/^Digit[1-4]$/.test(e.code)&&optRes){const b=$('#opts').children[+e.code.slice(5)-1];b&&b.click()}});
+addEventListener('keyup',e=>{keys[e.code]=false});
+let dragging=false,lx=0,ly=0;const cv=$('#c');
+cv.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!dragging)return;cam.drag-=(e.clientX-lx)*.005;cam.dragP=Math.max(-2,Math.min(4,cam.dragP+(e.clientY-ly)*.02));lx=e.clientX;ly=e.clientY});
+cv.addEventListener('pointerup',()=>dragging=false);
+cv.addEventListener('wheel',e=>{cam.zoom=Math.max(.55,Math.min(1.6,cam.zoom+e.deltaY*.001));e.preventDefault()},{passive:false});
+let G=null; // game state
+let player=null,envName='room';
+const bounds={room:[-8,8,-2.3,6],site:[-14,14,-1.2,7]};
+let tAll=0;
+function update(dt){
+  tAll+=dt;
+  for(let i=tasks.length-1;i>=0;i--)if(tasks[i].upd(dt))tasks.splice(i,1);
+  // player control
+  if(control&&player){const f=cam.look.clone().sub(camera.position);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();const r=v3(-f.z,0,f.x);const m=v3();
+    if(keys.KeyW||keys.ArrowUp)m.add(f);if(keys.KeyS||keys.ArrowDown)m.sub(f);if(keys.KeyD||keys.ArrowRight)m.add(r);if(keys.KeyA||keys.ArrowLeft)m.sub(r);
+    if(m.lengthSq()>0){m.normalize();player.position.addScaledVector(m,3.6*dt);const b=bounds[envName];player.position.x=Math.max(b[0],Math.min(b[1],player.position.x));player.position.z=Math.max(b[2],Math.min(b[3],player.position.z));faceDir(player,m,dt);player.userData.walking=true}else player.userData.walking=false}
+  // characters
+  for(const c of chars){const u=c.userData,p=u.parts;
+    if(u.seated){p.legL.rotation.x=p.legR.rotation.x=-Math.PI/2;const a=-1.35+(u.typing?Math.sin(tAll*14)*.05:0);p.armL.rotation.x=a;p.armR.rotation.x=a+(u.typing?Math.sin(tAll*11)*.06:0)}
+    else if(u.working){p.armL.rotation.x=-1.25+Math.sin(tAll*13)*.3;p.armR.rotation.x=-1.25+Math.cos(tAll*13)*.3;p.legL.rotation.x=p.legR.rotation.x=0}
+    else if(u.walking){u.ph+=dt*9;const s=Math.sin(u.ph)*.8;p.legL.rotation.x=s;p.legR.rotation.x=-s;if(u.carry){p.armL.rotation.x=p.armR.rotation.x=-1.2}else{p.armL.rotation.x=-s*.8;p.armR.rotation.x=s*.8}}
+    else{const k=Math.min(1,dt*10);p.legL.rotation.x+=(0-p.legL.rotation.x)*k;p.legR.rotation.x+=(0-p.legR.rotation.x)*k;const ta=u.carry?-1.2:0;p.armL.rotation.x+=(ta-p.armL.rotation.x)*k;p.armR.rotation.x+=(ta-p.armR.rotation.x)*k}
+  }
+  if(talkSprite.parent)talkSprite.position.y=3.95+Math.sin(tAll*6)*.08;
+  // atm pulses
+  const pulse=.35+.35*Math.sin(tAll*7);
+  for(const k in ATM.mods){const m=ATM.mods[k].userData.body.material;if(ATM.fault===k){m.emissive.setHex(0xff2200);m.emissiveIntensity=pulse+.2}else{m.emissive.setHex(0);m.emissiveIntensity=1}}
+  const mm=ATM.modemMode;ATM.modemLEDs.forEach((l,i)=>{let c=0x222222;if(mm==='red')c=0xff1744;else if(mm==='blink')c=(Math.floor(tAll*5+i)%2)?0xffb300:0x222222;else if(mm==='green')c=0x00e676;l.material.color.setHex(c);l.material.emissive.setHex(c==0x222222?0:c)});
+  ledList.forEach((l,i)=>{if(Math.sin(tAll*3+i*1.7)>.85){l.material.emissiveIntensity=.1}else l.material.emissiveIntensity=1});
+  if(site.userData.clouds)site.userData.clouds.forEach(c=>{c.position.x+=dt*.8;if(c.position.x>90)c.position.x=-90});
+  // camera
+  const k=1-Math.exp(-2.6*dt);cam.pos.lerp(cam.gp,k);cam.look.lerp(cam.gl,k);
+  const off=cam.pos.clone().sub(cam.look);off.applyAxisAngle(v3(0,1,0),cam.drag+Math.sin(tAll*.25)*.02);off.y+=cam.dragP;off.multiplyScalar(cam.zoom);camera.position.copy(cam.look).add(off);if(camera.position.y<.6)camera.position.y=.6;camera.lookAt(cam.look);
+}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt)}catch(e){console.error(e)}renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+setInterval(()=>{if(room.visible)drawDash()},400);
+
+function setEnv(n){
+  envName=n;room.visible=n==='room';site.visible=n==='site';roomLight.visible=n==='room';
+  if(n==='room'){scene.background=new THREE.Color(0x0d1626);scene.fog=null;hemi.intensity=.6;sun.intensity=.5;sun.position.set(6,16,8)}
+  else{const sk=ctex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4aa3ff');gr.addColorStop(1,'#d9f0ff');g.fillStyle=gr;g.fillRect(0,0,w,h)}).tex;scene.background=sk;scene.fog=new THREE.Fog(0xcfe8ff,70,170);hemi.intensity=.85;sun.intensity=1;sun.position.set(14,22,12)}
+}
+
+/* ---------- UI ---------- */
+const dlg={el:$('#dlg'),spk:$('#spk'),txt:$('#txt'),opts:$('#opts'),next:$('#next')};
+let nextRes=null,optRes=null,typing=null;
+function setTalker(c){if(talkSprite.parent)talkSprite.parent.remove(talkSprite);if(c&&c.userData&&c.userData.parts){c.add(talkSprite);talkSprite.position.set(0,3.95,0)}}
+function who(w){if(!w)return{n:'📢 Narator',c:'#5c6370',ch:null};if(w.userData)return{n:w.userData.name,c:w.userData.color,ch:w};return{n:w.name,c:w.color,ch:null}}
+function showDlg(w,tone){const s=who(w);dlg.spk.textContent=s.n;dlg.spk.style.background=s.c;dlg.el.classList.add('on');dlg.el.classList.toggle('bad',tone==='bad');dlg.el.classList.toggle('good',tone==='good');setTalker(s.ch)}
+function typeText(text){return new Promise(res=>{dlg.txt.textContent='';let i=0,done=false;const fin=()=>{if(done)return;done=true;clearInterval(iv);dlg.txt.textContent=text;typing=null;res()};const iv=setInterval(()=>{i+=2;dlg.txt.textContent=text.slice(0,i);if(i%6===0)tone(520+Math.random()*80,.02,'square',.012);if(i>=text.length)fin()},20);typing=fin})}
+dlg.txt.addEventListener('click',()=>typing&&typing());
+function waitNext(label='Lanjut ▶'){return new Promise(res=>{dlg.next.textContent=label;dlg.next.classList.add('on');nextRes=()=>{dlg.next.classList.remove('on');sfx.click();res()}})}
+dlg.next.addEventListener('click',()=>{if(nextRes){const r=nextRes;nextRes=null;r()}});
+async function say(w,text,o={}){showDlg(w,o.tone);dlg.opts.classList.remove('on');dlg.opts.innerHTML='';await typeText(text);await waitNext(o.btn);setTalker(null)}
+function pick(labels){return new Promise(res=>{dlg.opts.innerHTML='';labels.forEach((t,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='<i>'+(i+1)+'</i><span></span>';b.lastChild.textContent=t;b.onclick=()=>{if(!optRes)return;const r=optRes;optRes=null;sfx.click();r({idx:i,btns:[...dlg.opts.children]})};dlg.opts.appendChild(b)});dlg.opts.classList.add('on');optRes=res})}
+function hideDlg(){dlg.el.classList.remove('on');setTalker(null)}
+function hud(){$('#score').textContent=G.score;$('#mist').textContent=G.mist}
+function pop(t,neg){const d=document.createElement('div');d.className='pop'+(neg?' neg':'');d.textContent=t;$('#hud').appendChild(d);setTimeout(()=>d.remove(),1300)}
+async function quiz(o){
+  // o: asker, q, correct, wrongs:[[text,fb]], ok, okBy
+  let tries=0;G.quizN++;
+  while(true){
+    const opts=shuffle([{t:o.correct,ok:true},...o.wrongs.map(w=>({t:w[0],fb:w[1]}))]).slice(0,4);
+    if(!opts.some(x=>x.ok)){opts[0]={t:o.correct,ok:true}}
+    showDlg(o.asker,null);dlg.opts.classList.remove('on');dlg.opts.innerHTML='';await typeText(o.q);
+    const r=await pick(opts.map(x=>x.t));const ch=opts[r.idx];
+    if(ch.ok){
+      r.btns[r.idx].classList.add('ok');sfx.ok();const pts=tries===0?100:tries===1?60:30;G.score+=pts;if(tries===0)G.first++;hud();pop('+'+pts);await sleep(750);
+      if(o.ok){await say(o.okBy||o.asker,o.ok,{tone:'good'})}
+      return}
+    r.btns[r.idx].classList.add('no');sfx.bad();tries++;G.mist++;hud();pop('✖ Salah',true);await sleep(700);
+    await say(o.asker,'Hmm, belum tepat. '+(ch.fb||'Coba pikirkan lagi.')+' Mari kita ulangi pertanyaannya.',{tone:'bad',btn:'Ulangi ↻'});
+  }
+}
+function banner(h,p){return new Promise(async res=>{const b=$('#banner');b.querySelector('h1').textContent=h;b.querySelector('p').textContent=p;b.classList.add('on');sfx.done();await sleep(2200);b.classList.remove('on');await sleep(500);res()})}
+function fade(on){$('#fade').style.opacity=on?1:0;return sleep(650)}
+function objective(t){$('#obj').textContent='🎯 '+t}
+function session(n,place){$('#sess').innerHTML='SESI <b>'+n+'</b>/3 · <span id="place">'+place+'</span>'}
+function prog(label,p){const e=$('#prog');if(label===null){e.classList.add('hide');return}e.classList.remove('hide');e.querySelector('.lb').textContent=label;e.querySelector('.bar i').style.width=Math.round(p*100)+'%'}
+function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.classList.remove('hide');setTimeout(()=>e.classList.add('hide'),ms)}
+
+/* ---------- DATA ---------- */
+const P={
+ cashout:{k:'cashout',name:'Cash Out (uang habis)',tag:'CASH OUT',desc:'Uang di kaset sudah habis (cash out), ATM tidak bisa melayani tarik tunai.',team:'rep',act:'Isi uang dari kaset box ke mesin ATM (replenishment)',scr:['CASH OUT','Uang tunai habis'],esc:0},
+ cashfull:{k:'cashfull',name:'Cash Full (uang penuh)',tag:'CASH FULL',desc:'Kaset sudah penuh (cash full) sehingga uang harus diambil.',team:'col',act:'Ambil kaset box dari mesin ATM (collecting)',scr:['CASH FULL','Kaset penuh'],esc:0},
+ cashhandler:{k:'cashhandler',name:'Cash Handler',tag:'CASH HANDLER',desc:'Modul cash handler (pengeluar uang) bermasalah / jam sehingga uang tidak bisa keluar.',team:'flm',act:'Cek jalur uang dan reset cash handler',scr:['CASH HANDLER FAULT','Modul uang bermasalah'],mod:'cash',esc:.55,test:'Tes dispense (tarik tunai percobaan) sesuai prosedur'},
+ receipt:{k:'receipt',name:'Receipt Faulted',tag:'RECEIPT FAULTED',desc:'Receipt printer faulted: struk tidak bisa dicetak.',team:'flm',act:'Service receipt printer',scr:['RECEIPT FAULTED','Printer struk bermasalah'],mod:'printer',esc:.3,test:'Tes cetak struk (test print)'},
+ card:{k:'card',name:'Card Reader Faulted',tag:'CARD READER FAULTED',desc:'Card reader faulted: kartu nasabah tidak terbaca atau tersangkut.',team:'flm',act:'Perbaikan card reader',scr:['CARD READER FAULTED','Kartu tidak terbaca'],mod:'card',esc:.35,test:'Tes baca kartu (test card)'},
+ jarkom:{k:'jarkom',name:'Jarkom (jaringan)',tag:'JARKOM',desc:'Gangguan jaringan komunikasi (jarkom): ATM offline dari host.',team:'flm',act:'Reset modem',scr:['JARKOM','Offline dari host'],mod:'modem',esc:.25,test:'Cek lampu modem dan uji koneksi (ping) ke host'}
+};
+const TEAMS={rep:'Tim Custody — Replenishment (isi uang)',col:'Tim Custody — Collecting (ambil uang)',flm:'Tim FLM — First Level Maintenance',sec:'Tim Security — patroli area'};
+const TEAMFB={rep:'Replenishment dilakukan saat uang HABIS (cash out).',col:'Collecting dilakukan saat kaset PENUH (cash full).',flm:'FLM menangani gangguan ringan hardware/komunikasi (receipt, card reader, cash handler, jarkom).',sec:'Tim Security hanya patroli/pengamanan, bukan penanganan teknis ATM.'};
+const isCust=p=>p.team==='rep'||p.team==='col';
+const others=(p)=>Object.values(P).filter(x=>x!==p);
+const sel=$('#probSel');Object.values(P).forEach(p=>{const o=document.createElement('option');o.value=p.k;o.textContent=p.name;sel.appendChild(o)});
+
+/* ---------- CHARACTER SETS ---------- */
+const mkPlayer=()=>makeChar({name:'Andi (Kamu)',shirt:0x2d6cdf,pants:0x23283a,hair:0x2b1d12,tie:0xd62828,badge:1,tagColor:'#4fc3f7'});
+const mkOfficer=()=>makeChar({name:'Sari — Monitoring',shirt:0x7b3fe4,pants:0x2a2a3a,hair:0x1c1410,long:true,headset:true,tagColor:'#b388ff',skin:0xf0c09a});
+const mkCust=(n)=>makeChar({name:n+' — Custody',shirt:0x232a38,pants:0x1b212c,vest:0x3b4252,cap:0x111418,badge:1,tagColor:'#90a4ae'});
+const mkFlm=()=>makeChar({name:'Raka — FLM',shirt:0xf57c00,pants:0x37474f,helmet:0xffd600,badge:1,tagColor:'#ffb74d'});
+const mkTek=()=>makeChar({name:'Tono — Teknisi SLM',shirt:0x2e9e5b,pants:0x263238,helmet:0xe53935,badge:1,tagColor:'#69f0ae'});
+function carry(c,obj,on=true){c.userData.carry=on;if(on&&obj){c.attach(obj);obj.rotation.set(0,0,0);return tween(.4,k=>{obj.position.lerp(v3(0,1.45,.62),k)})}}
+
+/* ---------- ATM ACTIONS ---------- */
+function openDoor(o){sfx.door();return tween(.9,k=>{ATM.door.rotation.y=-1.9*(o?k:1-k)+(o?0:-0)*0},t=>t)}
+const slide=(obj,z,d=.7)=>{const z0=obj.position.z;return tween(d,k=>{obj.position.z=z0+(z-z0)*k})};
+async function workFx(ws,dur,label,p0,p1,posFn){
+  ws.forEach(w=>w.userData.working=true);const t0=tAll;let nextS=0;
+  await tween(dur,k=>{prog(label,p0+(p1-p0)*k);if(tAll>nextS){nextS=tAll+.28;sparks(posFn(),6)}},t=>t);
+  ws.forEach(w=>w.userData.working=false)}
+const sparkGeo=new THREE.BoxGeometry(.07,.07,.07);
+function sparks(pos,n=6,col=0xffd23f){for(let i=0;i<n;i++){const m=new THREE.Mesh(sparkGeo,new THREE.MeshBasicMaterial({color:col}));m.position.copy(pos);scene.add(m);const v=v3((Math.random()-.5)*3,Math.random()*3+1,(Math.random()-.2)*3);let life=.7;tasks.push({upd(dt){life-=dt;v.y-=9*dt;m.position.addScaledVector(v,dt);if(life<=0){scene.remove(m);m.material.dispose();return true}return false}})}}
+const wp=o=>{const v=v3();o.getWorldPosition(v);return v}
+
+async function custodySeq(p){
+  const [g1,g2]=G.team,A=ATM.group;
+  prog('Petugas menyiapkan area…',.05);
+  await Promise.all([walk(g1,v3(-.1,0,-1.0)),walk(g2,v3(1.5,0,-1.0))]);face(g1,ATM.pos);face(g2,ATM.pos);
+  goShot('siteIn');await sleep(500);
+  prog('Membuka pintu servis ATM (dual custody)…',.15);await openDoor(true);
+  const van=PARK.van.clone().add(v3(0,0,-2.2));
+  if(p.k==='cashout'){
+    const old=ATM.cas[0];prog('Mengeluarkan kaset kosong…',.3);await slide(old,.95,.8);await carry(g1,old);
+    prog('Memasang kaset berisi uang…',.5);
+    const nc=G.newCas;A.attach(nc);nc.rotation.set(0,0,0);g2.userData.carry=false;
+    await tween(.7,k=>{nc.position.lerp(v3(-.55,1.15,1.1),k)});await slide(nc,0,.9);sfx.ok();
+    setCas(nc,0x2e7d32,0x00ff6a);ATM.cas[0]=nc;
+    prog('Kaset kosong dibawa ke kendaraan…',.7);goShot('siteWide');await walk(g1,van);g1.remove(old);g1.userData.carry=false;await walk(g1,v3(-.1,0,-1.0));face(g1,ATM.pos);goShot('siteIn');
+  }else{
+    const c0=ATM.cas[0],c1=ATM.cas[1];setCas(c0,0xef6c00,0xff1744);setCas(c1,0xef6c00,0xff1744);
+    prog('Menarik kaset penuh dari mesin…',.3);await Promise.all([slide(c0,.95,.8),slide(c1,.95,.8)]);await Promise.all([carry(g1,c0),carry(g2,c1)]);
+    prog('Kaset penuh diamankan ke kendaraan…',.55);goShot('siteWide');await Promise.all([walk(g1,van),walk(g2,van.clone().add(v3(1,0,0)))]);g1.remove(c0);g2.remove(c1);g1.userData.carry=g2.userData.carry=false;
+    prog('Memasang kaset kosong pengganti…',.8);await Promise.all([walk(g1,v3(-.1,0,-1.0)),walk(g2,v3(1.5,0,-1.0))]);goShot('siteIn');face(g1,ATM.pos);face(g2,ATM.pos);
+    for(const c of[c0,c1]){A.add(c);c.rotation.set(0,0,0);c.visible=true;setCas(c,0x1e88e5,0x00ff6a)}c0.position.set(-.55,1.15,.95);c1.position.set(-.55,.55,.95);await Promise.all([slide(c0,0,.7),slide(c1,0,.7)]);
+  }
+  prog('Menutup pintu ATM…',.92);await openDoor(false);prog('Selesai',1);await sleep(500);prog(null)}
+
+async function flmSeq(p,ws,forceOk){
+  const A=ATM.group,w1=ws[0],w2=ws[1];
+  prog('Petugas menuju mesin…',.05);
+  if(p.mod==='modem'){
+    if(player)walk(player,v3(.4,0,1.4));
+    await Promise.all([walk(w1,v3(3.2,0,-2.4)),w2?walk(w2,v3(4.4,0,-2.4)):Promise.resolve()]);face(w1,v3(3.6,0,-4));w2&&face(w2,v3(3.6,0,-4));goShot('siteModem');await sleep(600);
+    ATM.modemMode='red';await workFx(ws,2.6,'Reset modem: cabut & pasang adaptor…',.2,.6,()=>v3(3.6,1.8,-3.6));
+    ATM.modemMode='off';await sleep(500);ATM.modemMode='blink';prog('Menunggu modem terhubung…',.7);await sleep(1800);
+    const ok=forceOk||G.success;ATM.modemMode=ok?'green':'red';
+  }else{
+    await Promise.all([walk(w1,v3(.3,0,-1.0)),w2?walk(w2,v3(1.7,0,-1.0)):Promise.resolve()]);face(w1,ATM.pos);w2&&face(w2,ATM.pos);goShot('siteIn');await sleep(500);
+    prog('Membuka pintu servis ATM…',.15);await openDoor(true);drawAtmScreen('work');
+    const m=ATM.mods[p.mod];await slide(m,.75,.8);
+    await workFx(ws,3.2,p.act+'…',.3,.85,()=>wp(m).add(v3(0,.2,.4)));
+    const ok=forceOk||G.success;if(ok)ATM.fault=null;await slide(m,0,.7);prog('Menutup pintu ATM…',.92);await openDoor(false);
+    drawAtmScreen(ok?'normal':'fault',p.scr[0],p.scr[1]);
+  }
+  prog('Selesai dikerjakan',1);await sleep(500);prog(null)}
+
+/* ---------- SESSIONS ---------- */
+function resetWorld(){
+  for(const c of[...chars])rmChar(c);
+  for(const k in VEH){VEH[k].visible=false;VEH[k].position.set(PARK[k].x,0,PARK[k].z)}
+  const A=ATM.group;ATM.door.rotation.y=0;ATM.fault=null;ATM.modemMode='off';
+  ATM.cas.forEach((c,i)=>{A.add(c);c.visible=true;c.position.set(-.55,i?.55:1.15,0);c.rotation.set(0,0,0);setCas(c,0x1e88e5,0x00ff6a)});
+  for(const k in ATM.mods)ATM.mods[k].position.copy(ATM.mods[k].userData.base);
+  drawAtmScreen('normal');ATM.cas.forEach(c=>{if(c.parent!==A)A.add(c)})}
+
+async function session1(){
+  const p=G.prob;resetWorld();setEnv('room');window._S=G;G.dash='normal';
+  const off=addChar(mkOfficer(),0,0,-5.8,0);off.userData.seated=true;off.userData.typing=true;
+  player=addChar(mkPlayer(),0,0,1.2,Math.PI);G.officer=off;
+  goShot('roomWide',true);control=false;session(1,'Ruang Monitoring');objective('Tanyakan problem ke petugas monitoring');
+  $('#hud').classList.remove('hide');await fade(false);
+  await banner('SESI 1','Ruang Monitoring Dashboard ATM · PT SSI');
+  await say(null,'Pagi hari di Ruang Monitoring PT SSI. Layar dashboard menampilkan puluhan ATM. Kamu, Andi, menghampiri meja petugas monitoring…');
+  control=true;goShot('roomOff');
+  await quiz({asker:null,q:'💬 Apa yang kamu katakan kepada petugas monitoring?',correct:'"Selamat pagi Bu Sari, ada problem apa di dashboard ATM saat ini?"',wrongs:[['"Bu, saya mau pesan kopi dulu ya."','Tujuan kita di ruangan ini memantau ATM, tanyakan problem di dashboard.'],['"Kapan jam pulang hari ini?"','Pekerjaan monitoring belum dimulai, tanyakan kondisi ATM dulu.'],['"Tolong matikan semua layar dashboard."','Dashboard justru harus terus dipantau, bukan dimatikan.']]});
+  G.dash='alert';sfx.alarm();goShot('roomScr');
+  await say(G.officer,`Selamat pagi, Pak Andi! Ada alarm baru di dashboard: ${G.atm.id} — ${G.atm.loc}. Statusnya: ${p.tag}. Silakan dicek!`);
+  goShot('roomOff');
+  await quiz({asker:G.officer,q:`Menurut Bapak, kondisi apa yang sebenarnya terjadi di ${G.atm.id} dengan status "${p.tag}"?`,correct:p.desc,wrongs:shuffle(others(p)).slice(0,3).map(o=>[o.desc,`Itu penjelasan untuk "${o.tag}", sedangkan alarm kita "${p.tag}".`]),ok:'Betul sekali. Problem sudah teridentifikasi dengan benar.'});
+  await quiz({asker:G.officer,q:'Sebelum menghubungi tim lapangan, apa langkah SOP yang saya lakukan di sistem?',correct:'Membuat tiket/insiden dan mencatat waktu problem terjadi',wrongs:[['Menunggu sampai nasabah komplain dulu','SOP monitoring bersifat proaktif, tiket dibuat saat alarm muncul.'],['Menghapus alarm dari dashboard agar bersih','Alarm tidak boleh dihapus, harus ditangani sampai tuntas.'],['Langsung menutup tiket sebelum ditangani','Tiket ditutup hanya setelah problem selesai.']],ok:'Siap, tiket sudah saya buat dan waktu problem tercatat.'});
+  await quiz({asker:G.officer,q:'Tim mana yang harus kita kerahkan ke lokasi untuk problem ini?',correct:TEAMS[p.team],wrongs:Object.keys(TEAMS).filter(k=>k!==p.team).map(k=>[TEAMS[k],`${TEAMS[k].split(' — ')[0]}… ${TEAMFB[k]} Untuk "${p.tag}" bukan itu tim yang tepat.`]),ok:`Setuju! ${TEAMS[p.team].split(' (')[0]} segera saya hubungi.`});
+  await quiz({asker:G.officer,q:'Informasi apa yang harus saya sampaikan ke tim saat dispatch?',correct:'ID ATM, lokasi, jenis problem, dan target waktu penanganan (SLA)',wrongs:[['Hanya nama petugas monitoring yang jaga','Tim butuh data ATM dan problem, bukan sekadar nama petugas.'],['Saldo rekening nasabah di ATM tersebut','Data nasabah bersifat rahasia dan tidak relevan untuk tim lapangan.'],['Tidak perlu info apa pun, tim pasti tahu sendiri','Tanpa informasi jelas, tim bisa salah lokasi atau salah persiapan.']],ok:'Informasi sudah saya kirim. Dashboard saya ubah jadi status "tim dikerahkan".'});
+  G.dash='prog';sfx.ring();
+  await say(G.officer,`Tim sudah berangkat menuju ${G.atm.loc}. Bapak bisa menyusul sebagai koordinator lapangan. Hati-hati di jalan!`);
+  hideDlg();control=false;await fade(true);
+}
+
+async function session2(){
+  const p=G.prob;resetWorld();setEnv('site');ATM.fault=p.mod&&p.mod!=='modem'?p.mod:null;
+  drawAtmScreen(p.team==='rep'||p.team==='col'?'fault':'fault',p.scr[0],p.scr[1]);
+  if(p.mod==='modem')ATM.modemMode='red';
+  if(p.k==='cashout'){ATM.cas.forEach(c=>setCas(c,0x757575,0xff1744))}
+  if(p.k==='cashfull'){ATM.cas.forEach(c=>setCas(c,0xef6c00,0xff1744))}
+  player=addChar(mkPlayer(),5.6,0,5.8,Math.PI);control=false;
+  session(2,'Lokasi ATM · '+G.atm.loc);objective('Konfirmasi problem & tentukan tindakan di mesin ATM');
+  goShot('siteVan',true);await fade(false);
+  await banner('SESI 2','Di Mesin ATM · '+G.atm.loc);
+  const veh=isCust(p)?VEH.van:VEH.flm;const pk=isCust(p)?PARK.van:PARK.flm;
+  veh.position.set(-45,0,pk.z);
+  await say(null,`Kendaraan tim ${isCust(p)?'Custody':'FLM'} tiba di lokasi. Kamu berjalan menghampiri mesin ATM yang sedang bermasalah.`);
+  await drive(veh,pk.x,3.2,-45);
+  if(isCust(p)){const a=addChar(mkCust('Bima'),pk.x+.2,0,pk.z-2.2,Math.PI),b=addChar(mkCust('Dani'),pk.x+1.4,0,pk.z-2.2,Math.PI);G.team=[a,b];
+    if(p.k==='cashout'){const nc=makeCassette(0x2e7d32);setCas(nc,0x2e7d32,0x00ff6a);scene.add(nc);G.newCas=nc;b.attach(nc);nc.position.set(0,1.45,.62);nc.rotation.set(0,0,0);b.userData.carry=true}}
+  else{const a=addChar(mkFlm(),pk.x+.2,0,pk.z-2.2,Math.PI);G.team=[a];G.flm=a}
+  goShot('siteWide');control=true;
+  const L=G.team[0],second=G.team[1];
+  const lp=v3(.3,0,-1.0);
+  await Promise.all([walk(player,v3(4.6,0,-.5)),walk(L,lp),second?walk(second,v3(1.7,0,-1.0)):Promise.resolve()]);
+  face(L,ATM.pos);if(second)face(second,ATM.pos);face(player,L.position);goShot('siteAtm');
+  await say(L,`Selamat siang, Pak Andi. ${isCust(p)?'Tim Custody':'Tim FLM'} sudah standby di depan mesin ${G.atm.id}. Silakan arahkan kami.`);
+  await quiz({asker:L,q:'Sebelum mulai, problem ATM yang tadi dilaporkan monitoring itu apa ya, Pak?',correct:p.desc,wrongs:shuffle(others(p)).slice(0,3).map(o=>[o.desc,`Itu problem "${o.tag}". Alarm kita tadi "${p.tag}".`]),ok:'Siap, kami catat. Problem sudah jelas.'});
+  await quiz({asker:L,q:'Lalu, apa yang harus kita lakukan di mesin ATM ini?',correct:p.act,wrongs:shuffle(others(p)).slice(0,3).map(o=>[o.act,`Itu tindakan untuk "${o.tag}". Untuk "${p.tag}" tindakannya berbeda.`]),ok:'Baik, kami laksanakan sesuai SOP sekarang.'});
+  if(isCust(p))await quiz({asker:L,q:'Sebelum pintu servis/brankas ATM dibuka, prosedur mana yang benar?',correct:'Lapor ke monitoring, pastikan area aman, lalu buka dengan dual custody (2 petugas)',wrongs:[['Buka sendiri saja supaya cepat selesai','SOP custody mewajibkan minimal dua petugas (dual custody).'],['Minta orang sekitar membantu memegang kaset','Uang tidak boleh diketahui/dipegang pihak luar, area harus steril.'],['Buka dulu, lapor monitoring belakangan','Selalu lapor monitoring sebelum membuka agar tercatat di sistem.']],ok:'Siap, kami lapor monitoring dulu lalu buka berdua.'});
+  else await quiz({asker:L,q:'Sebelum menyentuh perangkat ATM, langkah awal apa yang benar?',correct:'Lapor ke monitoring bahwa pekerjaan dimulai, pastikan ATM Out of Service dan area aman',wrongs:[['Langsung bongkar perangkat tanpa lapor','Pekerjaan wajib dilaporkan dulu supaya tercatat dan aman.'],['Biarkan nasabah tetap bertransaksi sambil diperbaiki','Mesin harus Out of Service saat dikerjakan demi keamanan nasabah.'],['Minta nasabah memegang senter selama perbaikan','Nasabah tidak boleh terlibat dalam pekerjaan teknis ATM.']],ok:'Siap, monitoring sudah kami kabari. Kami mulai bekerja.'});
+  hideDlg();control=false;objective('Pantau petugas bekerja di mesin ATM');
+  G.success=Math.random()>=p.esc;
+  if(isCust(p))await custodySeq(p);else await flmSeq(p,[L]);
+  goShot('siteAtm');control=true;
+  if(isCust(p))await quiz({asker:L,q:p.k==='cashout'?'Kaset berisi uang sudah terpasang. Apa yang wajib dilakukan sebelum pintu ditutup rapat?':'Kaset penuh sudah diambil. Apa langkah wajib berikutnya?',correct:p.k==='cashout'?'Cek nomor dan segel kaset, lalu catat di berita acara (BA) replenishment':'Amankan kaset ke kendaraan, cek segel, lalu catat di berita acara (BA) collecting',wrongs:p.k==='cashout'?[['Langsung tutup pintu tanpa cek apa pun','Nomor & segel kaset harus dicek dan dicatat dulu.'],['Foto selfie di depan kaset untuk media sosial','Dokumentasi hanya untuk laporan resmi, bukan media sosial.'],['Buang segel lama di tempat sampah umum','Segel bekas harus dikelola sesuai prosedur, tidak dibuang sembarangan.']]:[['Bawa kaset pulang ke rumah dulu','Kaset harus langsung diamankan di kendaraan operasional.'],['Buka kaset untuk hitung uang di tepi jalan','Penghitungan dilakukan di tempat aman, bukan di tepi jalan.'],['Titipkan ke satpam gedung','Uang tidak boleh dititipkan ke pihak luar.']],ok:'Betul, dokumentasi lengkap. Tinggal laporan akhir.'});
+  else await quiz({asker:L,q:'Pekerjaan sudah dilakukan. Sebelum melapor, apa yang harus kita lakukan dulu?',correct:p.test,wrongs:[['Langsung pulang tanpa pengujian','Hasil perbaikan harus diuji dulu sebelum dilaporkan.'],['Anggap sudah beres tanpa dicek','Asumsi tidak cukup, harus ada bukti hasil uji fungsi.'],['Tutup tiket sendiri tanpa lapor monitoring','Penutupan tiket dilakukan lewat monitoring setelah laporan.']],ok:'Siap, pengujian sudah kami lakukan.'});
+  hideDlg();control=false;
+}
+
+async function session3(){
+  const p=G.prob,L=G.team[0],second=G.team[1];
+  session(3,'Penyelesaian · '+G.atm.loc);objective('Pastikan pekerjaan selesai: pulang atau eskalasi');
+  await banner('SESI 3','Penyelesaian & Eskalasi');
+  control=true;goShot('siteAtm');
+  const kind=p.k==='cashout'?'pengisian kaset box':p.k==='cashfull'?'pengambilan kaset penuh':'maintenance ('+p.act.toLowerCase()+')';
+  if(G.success){
+    await say(L,`Laporan, Pak Andi: ${kind} sudah SELESAI. ${isCust(p)?'Kaset sudah aman dan dicatat di berita acara.':'Hasil uji fungsi normal, mesin siap melayani.'}`);
+    await quiz({asker:L,q:`Apakah ${kind} sudah selesai? Apa tindak lanjut yang benar, Pak?`,correct:'Konfirmasi ke monitoring, pastikan ATM kembali In Service, lalu tim pulang',wrongs:[['Eskalasi ke SLM padahal pekerjaan sudah beres','Eskalasi hanya jika pekerjaan BELUM selesai.'],['Biarkan pintu ATM terbuka dan tim menunggu nasabah','Pintu servis harus ditutup dan area diamankan.'],['Tutup laporan tanpa memberi tahu monitoring','Monitoring harus dikabari agar tiket bisa ditutup.']],ok:'Siap! Kami konfirmasi ke monitoring sekarang.'});
+    hideDlg();
+    await say({name:'Sari — Monitoring (radio)',color:'#b388ff'},`Diterima. Dashboard menunjukkan ${G.atm.id} sudah IN SERVICE. Tiket saya tutup. Terima kasih tim, silakan pulang.`);
+    hideDlg();drawAtmScreen('normal');toast('📡 Dashboard: '+G.atm.id+' → IN SERVICE ✔');sfx.done();G.dash='ok';
+    await leaveTeam(G.team,isCust(p)?VEH.van:VEH.flm,isCust(p)?PARK.van:PARK.flm);
+    G.result='Selesai ditangani '+(isCust(p)?'Tim Custody':'Tim FLM')+', petugas pulang.';
+  }else{
+    G.escalated=true;
+    await say(L,`Pak Andi, saya laporkan: ${kind} BELUM tuntas. Setelah dicoba sesuai SOP, ${p.k==='jarkom'?'modem masih belum terhubung':'gangguan masih muncul'}. ATM masih Out of Service.`);
+    await quiz({asker:L,q:'Pekerjaan belum selesai. Apa tindakan yang benar menurut SOP?',correct:'Laporkan ke monitoring untuk eskalasi ke teknisi / SLM',wrongs:[['Pulang saja, nanti dicek lagi besok','ATM tidak boleh dibiarkan rusak, harus segera dieskalasi.'],['Paksa bongkar modul dengan alat seadanya','Pekerjaan di luar kewenangan FLM berisiko merusak mesin.'],['Tutup tiket seolah sudah selesai','Menutup tiket palsu melanggar SOP.']],ok:'Siap, saya hubungi monitoring sekarang untuk eskalasi.'});
+    await quiz({asker:G.officer,q:'(Via radio) Monitoring siap. Pihak mana yang akan saya hubungi untuk eskalasi?',correct:'SLM / Teknisi (level 2 maintenance)',wrongs:[['Tim Security area untuk patroli','Security tidak menangani perbaikan teknis ATM.'],['Tim Custody untuk isi uang','Ini bukan masalah uang, melainkan gangguan teknis.'],['Nasabah yang sedang antre di ATM','Nasabah tidak dilibatkan dalam penanganan teknis.']],ok:'Baik, saya hubungi SLM sekarang.'});
+    hideDlg();$('#call').classList.remove('hide');sfx.ring();
+    const slm={name:'SLM / Teknisi (telepon)',color:'#69f0ae'},mon={name:'Sari — Monitoring (telepon)',color:'#b388ff'};
+    await say(mon,`Halo SLM, Monitoring PT SSI. Eskalasi tiket ${G.atm.id} di ${G.atm.loc}, problem ${p.tag}. FLM sudah first maintenance tapi belum pulih.`);
+    await say(slm,'Diterima. Teknisi berangkat sekarang. Mohon FLM tetap standby di lokasi dan jaga mesin tetap Out of Service.');
+    await say(mon,'Siap. Tiket saya naikkan ke eskalasi level 2 dan status di dashboard saya perbarui.');
+    $('#call').classList.add('hide');
+    G.dash='prog';objective('Teknisi datang bersama FLM, kerjakan sampai tuntas');
+    goShot('siteTek');const tk=PARK.tek;VEH.tek.position.set(-45,0,tk.z);
+    await say(null,'30 menit kemudian… Kendaraan teknisi SLM tiba di lokasi.');
+    await drive(VEH.tek,tk.x,3.2,-45);
+    const tech=addChar(mkTek(),tk.x-.2,0,tk.z-2.2,Math.PI);G.tech=tech;
+    goShot('siteWide');await Promise.all([walk(tech,v3(1.4,0,-1.0)),walk(L,v3(-.2,0,-1.0)),walk(player,v3(4.6,0,-.5))]);
+    face(tech,ATM.pos);face(L,ATM.pos);face(player,tech.position);goShot('siteAtm');
+    await say(tech,`Selamat siang, saya Tono dari SLM. Bersama Mas Raka (FLM) kami tangani ${p.tag} sampai tuntas.`);
+    await quiz({asker:tech,q:'Sebelum menyerahkan mesin kembali, apa yang harus dipastikan oleh kami berdua?',correct:'Uji fungsi berhasil dan ATM kembali In Service di dashboard monitoring',wrongs:[['Mesin menyala saja sudah cukup','Menyala belum tentu berfungsi, uji fungsi wajib dilakukan.'],['Teknisi pulang duluan tanpa konfirmasi','Teknisi dan FLM harus konfirmasi bersama sampai tuntas.'],['Tiket ditutup sebelum mesin dites','Tiket hanya ditutup setelah mesin benar-benar normal.']],ok:'Betul. Kami mulai pekerjaannya sekarang.'});
+    hideDlg();control=false;ATM.modemMode=p.mod==='modem'?'red':'off';
+    G.success=true;
+    await flmSeq(p,[tech,L],true);
+    goShot('siteAtm');control=true;ATM.fault=null;if(p.mod==='modem')ATM.modemMode='green';drawAtmScreen('normal');
+    await say(tech,'Masalah sudah tuntas. Hasil uji fungsi normal dan ATM kembali melayani nasabah.');
+    await quiz({asker:G.officer,q:'(Via radio) Monitoring: ATM tampak sudah normal. Apa langkah penutup yang benar?',correct:'Konfirmasi ATM In Service, buat laporan penyelesaian, lalu tutup tiket',wrongs:[['Biarkan tiket tetap terbuka selamanya','Tiket yang sudah selesai harus ditutup agar data akurat.'],['Hapus riwayat eskalasi agar tidak terlihat','Riwayat eskalasi harus tersimpan sebagai catatan resmi.'],['Teknisi dan FLM pulang tanpa laporan','Laporan penyelesaian wajib dibuat sebelum tim pulang.']],ok:'Tiket ditutup. Terima kasih Pak Tono dan Mas Raka, kerja bagus!'});
+    hideDlg();toast('📡 Dashboard: '+G.atm.id+' → IN SERVICE ✔');sfx.done();G.dash='ok';
+    await Promise.all([leaveTeam([tech],VEH.tek,PARK.tek),leaveTeam(G.team,VEH.flm,PARK.flm)]);
+    G.result='Eskalasi ke SLM/Teknisi, dikerjakan bersama FLM sampai tuntas.';
+  }
+}
+async function leaveTeam(team,veh,pk){
+  const spot=pk.clone().add(v3(0,0,-2.2));
+  await Promise.all(team.map((c,i)=>walk(c,spot.clone().add(v3(i*1.2,0,0)),3.4)));
+  team.forEach(c=>{c.visible=false});goShot('siteVan');
+  await drive(veh,60,3.4);veh.visible=false}
+
+/* ---------- FLOW ---------- */
+async function startGame(){
+  initAudio();
+  const v=sel.value;
+  G={score:0,mist:0,first:0,quizN:0,prob:v==='rand'?rand(Object.values(P)):P[v],atmIdx:Math.floor(Math.random()*12),success:true,escalated:false,dash:'normal',team:[],result:''};
+  G.atm={id:'ATM-'+(1000+Math.floor(Math.random()*8999)),loc:LOCS[G.atmIdx]};
+  window._S=G;hud();$('#title').classList.add('hide');$('#end').classList.add('hide');
+  await fade(true);
+  try{await session1();await session2();await session3()}catch(e){console.error(e)}
+  await sleep(600);hideDlg();control=false;prog(null);await endScreen()}
+async function endScreen(){
+  await fade(true);$('#hud').classList.add('hide');
+  const acc=G.quizN?Math.round(G.first/G.quizN*100):0;const stars=acc>=85?3:acc>=60?2:1;
+  $('#endS').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('#endR').textContent=stars===3?'Petugas Teladan PT SSI!':stars===2?'Petugas Handal — tinggal sedikit lagi!':'Petugas Pemula — pelajari Buku SOP lalu coba lagi!';
+  $('#eScore').textContent=G.score;$('#eAcc').textContent=acc+'%';$('#eMis').textContent=G.mist;
+  $('#endSum').innerHTML='<b>Ringkasan kasus:</b><br>• ATM: '+G.atm.id+' — '+G.atm.loc+'<br>• Problem: '+G.prob.name+'<br>• Tim dikerahkan: '+TEAMS[G.prob.team].split(' (')[0]+'<br>• Tindakan: '+G.prob.act+'<br>• Hasil: '+G.result;
+  $('#end').classList.remove('hide');sfx.done();await fade(false);
+  // idle camera
+  setEnv('site');goShot('siteWide');
+}
+$('#bStart').onclick=()=>{startGame()};
+$('#bAgain').onclick=()=>{startGame()};
+const openSop=()=>$('#sop').classList.remove('hide');
+$('#bSop').onclick=openSop;$('#bSop2').onclick=openSop;$('#bSopX').onclick=()=>$('#sop').classList.add('hide');
+$('#bSnd').onclick=()=>{muted=!muted;$('#bSnd').textContent=muted?'🔇':'🔊'};
+// title backdrop
+resetWorld();drawAtmScreen('normal');setEnv('site');goShot('siteWide',true);
+const tp=addChar(mkFlm(),-1.5,0,-1,Math.PI);addChar(mkTek(),1.5,0,-1,Math.PI);
+cam.drag=.4;
+window.__ssi={get G(){return G},startGame};
+})();
+</script>
+</body>
+</html>
